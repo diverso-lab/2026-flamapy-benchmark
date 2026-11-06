@@ -43,15 +43,23 @@ def bin_of(n: int) -> str:
     return '?'
 
 
+def excluded_models() -> set[str]:
+    """Models the manifest excludes now (results of models excluded after a run are ignored)."""
+    with open(ROOT / 'prepared/manifest.csv', newline='') as fh:
+        return {r['model_id'] for r in csv.DictReader(fh) if r['excluded']}
+
+
 def load(res: Path) -> list[dict[str, str]]:
     rows: list[dict[str, str]] = []
+    skip = excluded_models()
     for csv_file in sorted(res.glob('*.csv')):
         done = res / (csv_file.stem + '.done')
         if not done.exists():
             continue
         attempts = {l.split('\t')[1] for l in done.read_text().splitlines() if l.strip()}
         with open(csv_file, newline='') as fh:
-            rows.extend(r for r in csv.DictReader(fh) if r['attempt'] in attempts)
+            rows.extend(r for r in csv.DictReader(fh)
+                        if r['attempt'] in attempts and r['model_id'] not in skip)
     return rows
 
 
@@ -95,12 +103,22 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument('results')
     ap.add_argument('--baseline', default='flamapy-sat:glucose3')
+    ap.add_argument('--replace', action='append', default=[], metavar='TOOL=DIR',
+                    help='take the rows of TOOL from the campaign in DIR instead (e.g. a rerun of '
+                         'one tool with newer code); repeatable')
+    ap.add_argument('--name', help='name of the report and tables (default: the results directory)')
     args = ap.parse_args()
     res = Path(args.results).resolve()
     cfg = json.loads((res / 'config.json').read_text())
     tools, ops = cfg['tools'], cfg['ops']
     rows = load(res)
-    name = res.name
+    replaced: dict[str, Path] = {}
+    for spec in args.replace:
+        tool, _, directory = spec.partition('=')
+        replaced[tool] = (ROOT / directory).resolve()
+        rows = [r for r in rows if r['tool'] != tool] + \
+               [r for r in load(replaced[tool]) if r['tool'] == tool]
+    name = args.name or res.name
     out_dir = ROOT / f'rq2/tables_{name}'
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -221,7 +239,9 @@ def main() -> None:
     # ---------------------------------------------------------------- markdown report
     L = [f'# RQ2 report: {name}', '',
          f"Timeout {cfg['timeout_s']} s for every tool, {cfg['reps']} repetitions, baseline for paired tests: "
-         f'`{args.baseline}`. Tables in `rq2/tables_{name}/`.', '', '## Coverage (repetition 0)', '',
+         f'`{args.baseline}`. Tables in `rq2/tables_{name}/`.']
+    L += [f'Rows of `{t}` taken from `{d.relative_to(ROOT)}` (`--replace`).' for t, d in replaced.items()]
+    L += ['', '## Coverage (repetition 0)', '',
          '| Tool | Operation | models | success | timeout | error/crash | not run |', '|---|---|---|---|---|---|---|']
     for t in tools:
         for op in ops:

@@ -4,7 +4,10 @@ For every (model, operation) where at least two tools produced a result, the res
 normalised (rq1.common.normalise) and compared. A tool "agrees" when its result equals the
 majority result among the tools that answered; ties are reported as such.
 
-    .venv/bin/python rq1/cross_check.py results/rq2_main [--reference flamapy-bdd]
+    .venv/bin/python rq1/cross_check.py results/rq2_main [--replace TOOL=DIR ...] [--name NAME]
+
+`--replace` takes the values of TOOL from the campaign in DIR (a rerun of one tool with newer
+code) instead of the ones in the results directory, for the operations that campaign covers.
 
 Writes rq1/report_cross_check_<campaign>.md and rq1/disagreements_<campaign>.csv.
 """
@@ -24,19 +27,33 @@ from rq1.common import ROOT, feature_names, load_values, manifest, normalise  # 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument('results')
+    ap.add_argument('--replace', action='append', default=[], metavar='TOOL=DIR',
+                    help='take the values of TOOL from the campaign in DIR instead; repeatable')
+    ap.add_argument('--name', help='name of the report and csv (default: the results directory)')
     args = ap.parse_args()
     res = Path(args.results).resolve()
     cfg = json.loads((res / 'config.json').read_text())
     tools = cfg['tools']
     models = manifest(ROOT / cfg['models']['manifest'])
     values = load_values(res)
+    replaced: dict[str, Path] = {}
+    for spec in args.replace:
+        tool, _, directory = spec.partition('=')
+        replaced[tool] = (ROOT / directory).resolve()
+        covered = set(json.loads((replaced[tool] / 'config.json').read_text())['ops'])
+        for (_, op), by_tool in values.items():
+            if op in covered:
+                by_tool.pop(tool, None)
+        for key, by_tool in load_values(replaced[tool]).items():
+            if tool in by_tool:
+                values[key][tool] = by_tool[tool]
 
     pair_stats: dict[tuple[str, str, str], Counter[str]] = defaultdict(Counter)   # (op, t1, t2)
     majority_stats: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)    # (op, tool)
     rows = []
     helper_features = Counter()
     for (mid, op), by_tool in sorted(values.items()):
-        if mid not in models:
+        if mid not in models or models[mid]['excluded']:
             continue
         try:
             feats = feature_names(ROOT / models[mid]['path'])
@@ -71,11 +88,12 @@ def main() -> None:
             rows.append({'model_id': mid, 'operation': op, 'n_features': models[mid].get('n_features', ''),
                          'groups': ' || '.join(f"{'+'.join(ts)} = {h[:100]}" for h, ts in groups.items())})
 
-    name = res.name
+    name = args.name or res.name
     lines = [f'# RQ1 differential testing: {name}', '',
              f'Results: `{res.relative_to(ROOT) if res.is_relative_to(ROOT) else res}`. A result counts only when the tool finished '
              'within the timeout. Feature lists are restricted to the features declared in the model '
              f'(FeatureIDE helper features removed: {dict(helper_features) or "none"}).', '',
+             *[f'Values of `{t}` taken from `{d.relative_to(ROOT)}` (`--replace`).' for t, d in replaced.items()],
              '## Agreement with the majority answer', '',
              'agree / compared (minority = differs from a strict majority; tie = no majority).', '',
              '| Operation | ' + ' | '.join(tools) + ' |', '|---|' + '---|' * len(tools)]

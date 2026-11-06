@@ -1,14 +1,18 @@
 """RQ1 (oracle): compare every tool with the exhaustive oracle (rq1/oracle.py).
 
-    .venv/bin/python rq1/check_oracle.py [results/rq1_oracle]
+    .venv/bin/python rq1/check_oracle.py [results/rq1_oracle] [--replace TOOL=DIR ...] [--name NAME]
 
-Writes rq1/report_oracle.md and rq1/oracle_mismatches.csv.
+Writes rq1/report_oracle.md and rq1/oracle_mismatches.csv (with `--name`, rq1/report_oracle_NAME.md
+and rq1/oracle_mismatches_NAME.csv). `--replace` takes the values and statuses of TOOL from the
+campaign in DIR (a rerun of one tool with newer code) instead of the ones in the results directory,
+for the operations that campaign covers.
 
 FalseOptionalFeatures is compared with both oracle variants (vacuous / live parent) and the table
 reports which definition each tool follows. Floats are compared with a relative tolerance of 1e-9.
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import math
@@ -35,7 +39,13 @@ def close(a, b) -> bool:
 
 
 def main() -> None:
-    res = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'results/rq1_oracle'
+    ap = argparse.ArgumentParser()
+    ap.add_argument('results', nargs='?', default=str(ROOT / 'results/rq1_oracle'))
+    ap.add_argument('--replace', action='append', default=[], metavar='TOOL=DIR',
+                    help='take the values and statuses of TOOL from the campaign in DIR instead; repeatable')
+    ap.add_argument('--name', help='suffix of the report and csv (default: none)')
+    args = ap.parse_args()
+    res = Path(args.results)
     cfg = json.loads((res / 'config.json').read_text())
     tools, ops = cfg['tools'], cfg['ops']
     models = manifest(ROOT / cfg['models']['manifest'])
@@ -45,6 +55,19 @@ def main() -> None:
         oracle[d['model_id']] = d
     values = load_values(res)
     status = load_status(res)
+    replaced: dict[str, Path] = {}
+    for spec in args.replace:
+        tool, _, directory = spec.partition('=')
+        replaced[tool] = (ROOT / directory).resolve()
+        covered = set(json.loads((replaced[tool] / 'config.json').read_text())['ops'])
+        for (_, op), by_tool in values.items():
+            if op in covered:
+                by_tool.pop(tool, None)
+        for key, by_tool in load_values(replaced[tool]).items():
+            if tool in by_tool:
+                values[key][tool] = by_tool[tool]
+        status = {k: v for k, v in status.items() if not (k[2] == tool and k[1] in covered)}
+        status.update({k: v for k, v in load_status(replaced[tool]).items() if k[2] == tool})
 
     table: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
     mismatches = []
@@ -97,6 +120,7 @@ def main() -> None:
     lines = ['# RQ1 oracle: exhaustive enumeration on small Boolean models', '',
              f'{len(oracle)} models (Boolean language level, at most {max(o["_n_features"] for o in oracle.values())} '
              'features, enumerable). Oracle: `rq1/oracle.py` (no solver, definitions in its docstring).', '',
+             *[f'Values of `{t}` taken from `{d.relative_to(ROOT)}` (`--replace`).' for t, d in replaced.items()],
              '| Operation | ' + ' | '.join(tools) + ' |', '|---|' + '---|' * len(tools)]
     for op in ops:
         cells = []
@@ -109,9 +133,10 @@ def main() -> None:
             else:
                 cells.append(', '.join(f'{k} {v}' for k, v in sorted(c.items(), key=lambda kv: -kv[1]) if k != 'n/a'))
         lines.append(f'| {op} | ' + ' | '.join(cells) + ' |')
-    lines += ['', f'{len(mismatches)} mismatches/errors listed in `rq1/oracle_mismatches.csv`.']
-    (ROOT / 'rq1/report_oracle.md').write_text('\n'.join(lines) + '\n')
-    with open(ROOT / 'rq1/oracle_mismatches.csv', 'w', newline='') as fh:
+    suffix = f'_{args.name}' if args.name else ''
+    lines += ['', f'{len(mismatches)} mismatches/errors listed in `rq1/oracle_mismatches{suffix}.csv`.']
+    (ROOT / f'rq1/report_oracle{suffix}.md').write_text('\n'.join(lines) + '\n')
+    with open(ROOT / f'rq1/oracle_mismatches{suffix}.csv', 'w', newline='') as fh:
         w = csv.writer(fh)
         w.writerow(['model_id', 'operation', 'tool', 'kind', 'got', 'expected'])
         w.writerows(mismatches)
