@@ -1,0 +1,39 @@
+started pid 34516
+  log:    tail -f results/rq2_main/runner.log
+  status: .venv/bin/python -m campaign.runner status --out results/rq2_main
+[driver 2026-11-03_11:45:08] waiting for runner 34516 (results/rq2_main)
+[driver 2026-11-05_00:09:10] runner 34516 finished
+rq2_main  (results/rq2_main)
+  flamapy-sat:glucose3      1551/1551  crash=5 not_run=30 success=7322 timeout=398
+  flamapy-bdd               1551/1551  not_run=1045 success=6705 timeout=5
+  flamapy-z3                1551/1551  not_run=35 success=7185 timeout=535
+  fama-sat4j                1060/1060  error=1062 success=4038 timeout=200
+  fama-choco                1060/1060  error=5 success=5081 timeout=214
+  featureide                1551/1551  not_run=270 success=7080 timeout=405
+  this run: 8324/8324 tasks, eta 0:00:00, updated 2026-11-05T00:08:20
+[driver 2026-11-05_00:09:11] RQ2_MAIN DONE
+started pid 704737
+  log:    tail -f results/rq2_sat_solvers/runner.log
+  status: .venv/bin/python -m campaign.runner status --out results/rq2_sat_solvers
+[driver 2026-11-05_00:09:11] waiting for runner 704737 (results/rq2_sat_solvers)
+[driver 2026-11-05_09:03:12] runner 704737 finished
+rq2_sat_solvers  (results/rq2_sat_solvers)
+  flamapy-sat:glucose3      1551/1551  not_run=30 success=7294 timeout=431
+  flamapy-sat:glucose4      1551/1551  not_run=30 success=7304 timeout=421
+  flamapy-sat:minisat22     1551/1551  not_run=30 success=7325 timeout=400
+  flamapy-sat:lingeling     1551/1551  not_run=30 success=7274 timeout=451
+  flamapy-sat:maplesat      1551/1551  not_run=30 success=7303 timeout=422
+  flamapy-sat:cadical153    1551/1551  not_run=30 success=7297 timeout=428
+  this run: 9306/9306 tasks, eta 0:00:00, updated 2026-11-05T09:02:43
+[driver 2026-11-05_09:03:12] RQ2_SAT_SOLVERS DONE
+started pid 774535
+  log:    tail -f results/rq2_bdd_opt/runner.log
+  status: .venv/bin/python -m campaign.runner status --out results/rq2_bdd_opt
+[driver 2026-11-05_09:03:12] waiting for runner 774535 (results/rq2_bdd_opt)
+[driver 2026-11-05_11:00:13] runner 774535 finished
+rq2_bdd_opt  (results/rq2_bdd_opt)
+  flamapy-bdd               1551/1551  not_run=680 success=7072 timeout=3
+  this run: 1551/1551 tasks, eta 0:00:00, updated 2026-11-05T11:00:03
+[driver 2026-11-05_11:00:13] RQ2_BDD_OPT DONE
+DRIVER-EXIT
+kjagalindo@fedora:~/code/bdd_opt\]133;A;cl=m;aid=34510]1337;SetUserVar=WEZTERM_PROG=]1337;SetUserVar=WEZTERM_USER=amFnYWxpbmRv]1337;SetUserVar=WEZTERM_IN_TMUX=MA==]1337;SetUserVar=WEZTERM_HOST=ZmVkb3Jh]7;file://fedora/home/jagalindo/code/bdd_opt/\]3008;start=a98964d2-a22e-48ad-8330-4e5a601f61ae;type=shell;machineid=ae2b6a38adfe4f42b1a966b08ef5b6ae;user=jagalindo;hostname=fedora;bootid=a0e4d62f-45b7-4251-93dd-3a1b8e5846a7;pid=34510;cwd=/home/jagalindo/code/bdd_opt\[?2004h]133;P;k=i[jagalindo@fedora bdd_opt]$ ]133;B
