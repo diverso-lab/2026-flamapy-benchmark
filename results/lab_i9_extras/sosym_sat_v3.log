@@ -1,0 +1,9 @@
+[driver-sat-v3 2026-11-06_11:51:32] sat-v2 driver finished
+started pid 232140
+  log:    tail -f results/rq2_sat_solvers_v3/runner.log
+  status: .venv/bin/python -m campaign.runner status --out results/rq2_sat_solvers_v3
+[driver-sat-v3 2026-11-06_11:51:32] waiting for runner 232140 (rq2_sat_solvers_v3)
+  flamapy-sat:lingeling     1551/1551  not_run=30 success=7288 timeout=437
+  flamapy-sat:cadical153    1551/1551  not_run=30 success=7295 timeout=430
+  this run: 3102/3102 tasks, eta 0:00:00, updated 2026-11-06T14:52:48
+[driver-sat-v3 2026-11-06_14:53:33] RQ2_SAT_SOLVERS_V3 DONE

@@ -1,0 +1,41 @@
+{
+  "name": "rq2_sat_solvers_v3",
+  "description": "Rerun of lingeling and cadical153 from rq2_sat_solvers_v2 with the fix for the solver-model read order (pysat_metamodel develop working tree 2026-11-06, snapshot sat_v2_snapshot_2026-11-06_fixed.tar.gz: get_model before add_clause; CaDiCaL and Lingeling abort otherwise). The four other solvers of rq2_sat_solvers_v2 are unaffected. Same models, ops, 3 reps, 60 s timeout and CPUs.",
+  "tools": [
+    "flamapy-sat:lingeling",
+    "flamapy-sat:cadical153"
+  ],
+  "reps": 3,
+  "timeout_s": 60,
+  "ops": [
+    "Satisfiable",
+    "CoreFeatures",
+    "DeadFeatures",
+    "FalseOptionalFeatures",
+    "ConfigurationsNumber"
+  ],
+  "workers": 6,
+  "cpus": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "py_mem_limit_gb": 8,
+  "python": "/home/jagalindo/code/sat_v2/venv/bin/python",
+  "seed": 2026,
+  "models": {
+    "manifest": "prepared/manifest.csv",
+    "include_duplicates": false
+  },
+  "flamapy_repos": [
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/flamapy_fw",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/fm_metamodel",
+    "/home/jagalindo/code/sat_v2/pysat_metamodel",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/bdd_metamodel",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/z3_metamodel",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/flamapy"
+  ]
+}

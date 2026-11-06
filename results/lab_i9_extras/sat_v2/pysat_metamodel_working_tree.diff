@@ -1,0 +1,228 @@
+diff --git a/flamapy/metamodels/pysat_metamodel/operations/__init__.py b/flamapy/metamodels/pysat_metamodel/operations/__init__.py
+index 5541677..c29734a 100644
+--- a/flamapy/metamodels/pysat_metamodel/operations/__init__.py
++++ b/flamapy/metamodels/pysat_metamodel/operations/__init__.py
+@@ -35,8 +35,8 @@ __all__ = [
+     'PySATMetrics',
+     'PySATMinimumConfiguration',
+     'PySATSampleReduction',
++    'PySATSampling',
+     'PySATSatisfiable',
+     'PySATSatisfiableConfiguration',
+     'PySATTWiseSampling',
+-    'PySATSampling',
+ ]
+diff --git a/flamapy/metamodels/pysat_metamodel/operations/pysat_backbone.py b/flamapy/metamodels/pysat_metamodel/operations/pysat_backbone.py
+index 6b9d7e5..832e856 100644
+--- a/flamapy/metamodels/pysat_metamodel/operations/pysat_backbone.py
++++ b/flamapy/metamodels/pysat_metamodel/operations/pysat_backbone.py
+@@ -35,49 +35,56 @@ class PySATBackbone(Operation):
+         return self
+ 
+ 
+-def get_backbone(model: PySATModel) -> dict[str, list[Any]]:
+-    # B <- Ø
+-    backbone_core = []
+-    backbone_dead = []
+-
+-    id_to_name = model.features
+-    relevant_ids = set(id_to_name.keys())
++def set_phases(solver: Solver, literals: list[int]) -> None:
++    """Ask the solver to try these literals first (a heuristic: results never depend on it)."""
++    try:
++        solver.set_phases(literals)
++    except NotImplementedError:  # a PySAT solver without phase selection
++        pass
+ 
+-    solver = Solver(name='glucose3')
+-    for clause in model.get_all_clauses().clauses:
+-        solver.add_clause(clause)
+ 
+-    # (out, C) <- SAT(phi)
+-    if not solver.solve():
++def get_backbone(model: PySATModel) -> dict[str, list[Any]]:
++    """Core and dead features: the backbone of the formula restricted to the feature variables.
++
++    The candidates are the feature literals of a first model; every other model prunes the
++    candidates it falsifies. Each round asks for a model that falsifies at least one candidate
++    (the clause -c1 v ... v -ck, guarded by a selector so that it can be retired); when that is
++    unsatisfiable, every remaining candidate belongs to the backbone, in a single call
++    (Marques-Silva, Janota and Lynce, 2010, the iterative algorithm with the complement of the
++    backbone estimate). Two preliminary models, with every feature preferred selected and then
++    deselected, and solver phases set against the candidates make each model prune as many
++    candidates as possible; FeatureIDE's core/dead analysis uses the same extreme models. With
++    phase saving alone (the solver's default) consecutive models differ in a handful of literals
++    and large models need one call per feature.
++    """
++    id_to_name = model.features
++    features = model.feature_variables()
++    solver = Solver(name='glucose3', bootstrap_with=model.get_all_clauses().clauses)
++    try:
++        set_phases(solver, features)
++        if not solver.solve():
++            return {"core": [], "dead": list(id_to_name.values())}
++        candidates = {lit for lit in solver.get_model() if abs(lit) in id_to_name}
++        set_phases(solver, [-var for var in features])
++        solver.solve()
++        candidates &= set(solver.get_model())
++        backbone = _backbone_literals(solver, candidates, model.top_variable())
++    finally:
+         solver.delete()
+-        return {"core": [], "dead": list(id_to_name.values())}
++    return {"core": [id_to_name[lit] for lit in sorted(backbone) if lit > 0],
++            "dead": [id_to_name[-lit] for lit in sorted(backbone, reverse=True) if lit < 0]}
+ 
+-    # 3. C <- filter(C)
+-    initial_model = solver.get_model()
+-    candidates = {lit for lit in initial_model if abs(lit) in relevant_ids}
+ 
+-    # while C != Ø do
++def _backbone_literals(solver: Solver, candidates: set[int], top_variable: int) -> set[int]:
++    """The candidates that hold in every model; `solver` holds the formula and keeps its clauses."""
+     while candidates:
+-        # l <- pick a literal from C
+-        literal = next(iter(candidates))
+-
+-        # (out, S) <- SAT(phi U {not l})
+-        if not solver.solve(assumptions=[-literal]):
+-            # out = unsat -> l is in the backbone
+-            name = id_to_name[abs(literal)]
+-            if literal > 0:
+-                backbone_core.append(name)
+-            else:
+-                backbone_dead.append(name)
+-
+-            # C <- C \ {l}
+-            candidates.remove(literal)
+-
+-            # phi <- phi U {l}
+-            solver.add_clause([literal])
+-        else:
+-            new_model_set = set(solver.get_model())
+-            # C <- C ∩ S
+-            candidates &= new_model_set
+-    solver.delete()
+-    return {"core": backbone_core, "dead": backbone_dead}
++        top_variable += 1
++        selector = top_variable
++        solver.add_clause([-lit for lit in candidates] + [selector])
++        set_phases(solver, [-lit for lit in candidates])
++        satisfiable = solver.solve(assumptions=[-selector])
++        solver.add_clause([selector])  # retire the clause of this round
++        if not satisfiable:
++            return candidates
++        candidates &= set(solver.get_model())
++    return candidates
+diff --git a/flamapy/metamodels/pysat_metamodel/operations/pysat_false_optional_features.py b/flamapy/metamodels/pysat_metamodel/operations/pysat_false_optional_features.py
+index 6ee1762..db07844 100644
+--- a/flamapy/metamodels/pysat_metamodel/operations/pysat_false_optional_features.py
++++ b/flamapy/metamodels/pysat_metamodel/operations/pysat_false_optional_features.py
+@@ -5,6 +5,7 @@ from pysat.solvers import Solver
+ 
+ from flamapy.core.operations import FalseOptionalFeatures
+ from flamapy.metamodels.pysat_metamodel.models.pysat_model import PySATModel
++from flamapy.metamodels.pysat_metamodel.operations.pysat_backbone import set_phases
+ from flamapy.metamodels.fm_metamodel.models.feature_model import FeatureModel
+ from flamapy.core.models import VariabilityModel, VariabilityElement
+ from flamapy.core.exceptions import FlamaException
+@@ -40,18 +41,67 @@ class PySATFalseOptionalFeatures(FalseOptionalFeatures):
+         real_optional_features = [f for f in feature_model.get_features()
+                                   if not f.is_root() and not f.is_mandatory()]
+ 
+-        result = []
+-        for clause in sat_model.get_all_clauses():
+-            self.solver.add_clause(clause)
+-
++        # (parent variable, feature variable) -> feature name, in the order of the model
++        pairs: dict[tuple[int, int], str] = {}
+         for feature in real_optional_features:
+             variable = sat_model.variables.get(feature.name)
+             parent_feature = feature.get_parent()
+             if parent_feature is not None:
+                 parent_variable = sat_model.variables.get(parent_feature.name)
+                 assert variable is not None
+-                satisfiable = self.solver.solve(assumptions=[parent_variable, -variable])
+-                if not satisfiable:
+-                    result.append(feature.name)
++                assert parent_variable is not None
++                pairs[(parent_variable, variable)] = feature.name
++
++        for clause in sat_model.get_all_clauses():
++            self.solver.add_clause(clause)
++        implied = implied_pairs(self.solver, set(pairs), sat_model.top_variable())
+         self.solver.delete()
+-        return result
++        return [name for pair, name in pairs.items() if pair in implied]
++
++
++def implied_pairs(solver: Solver, pairs: set[tuple[int, int]],
++                  top_variable: int) -> set[tuple[int, int]]:
++    """The pairs (parent, feature) such that the formula in `solver` with the parent selected
++    never leaves the feature deselected (on an unsatisfiable formula, every pair).
++
++    A model with the parent selected and the feature deselected refutes a pair. Two preliminary
++    models, with every variable of the pairs preferred selected and then deselected, refute most
++    pairs at once. The remaining pairs are tested together: an auxiliary variable a_i -> (parent_i
++    and not feature_i) per pair and the clause a_1 v ... v a_k (guarded by a selector) ask for a
++    model that refutes at least one of them; when that is unsatisfiable, every remaining pair is
++    implied. Phases are set to refute as many pairs as possible in each model.
++    """
++    pending = set(pairs)
++    variables = sorted({var for pair in pending for var in pair})
++
++    def prune() -> None:
++        model = set(solver.get_model())
++        pending.difference_update({(parent, feature) for parent, feature in pending
++                                   if parent in model and -feature in model})
++
++    set_phases(solver, variables)
++    if not solver.solve():
++        return pending
++    prune()
++    set_phases(solver, [-var for var in variables])
++    solver.solve()
++    prune()
++
++    auxiliary: dict[tuple[int, int], int] = {}
++    for parent, feature in pending:
++        top_variable += 1
++        auxiliary[(parent, feature)] = top_variable
++        solver.add_clause([-top_variable, parent])
++        solver.add_clause([-top_variable, -feature])
++    while pending:
++        top_variable += 1
++        selector = top_variable
++        solver.add_clause([auxiliary[pair] for pair in pending] + [selector])
++        set_phases(solver, [auxiliary[pair] for pair in pending]
++                   + [parent for parent, _ in pending] + [-feature for _, feature in pending])
++        satisfiable = solver.solve(assumptions=[-selector])
++        solver.add_clause([selector])  # retire the clause of this round
++        if not satisfiable:
++            break
++        prune()
++    return pending
+diff --git a/flamapy/metamodels/pysat_metamodel/operations/pysat_minimum_configuration.py b/flamapy/metamodels/pysat_metamodel/operations/pysat_minimum_configuration.py
+index 2826c7e..daf5b79 100644
+--- a/flamapy/metamodels/pysat_metamodel/operations/pysat_minimum_configuration.py
++++ b/flamapy/metamodels/pysat_metamodel/operations/pysat_minimum_configuration.py
+@@ -48,10 +48,11 @@ class PySATMinimumConfiguration(Operation):
+         wcnf = WCNF()
+         for clause in sat_model.get_all_clauses():
+             wcnf.append(list(clause))  # hard clauses
+-        
++
+         # Partial configuration: each decision becomes a hard unit clause
+         if self.partial_configuration is not None:
+-            for literal in _partial_configuration_assumptions(sat_model, self.partial_configuration):
++            for literal in _partial_configuration_assumptions(sat_model,
++                                                              self.partial_configuration):
+                 wcnf.append([literal])
+ 
+         for variable in sat_model.features:  # one unit soft clause per feature variable
+@@ -82,4 +83,4 @@ def _partial_configuration_assumptions(
+             variable = model.variables.get(name)
+             if variable is not None:
+                 literals.append(variable if value else -variable)
+-    return literals
+\ No newline at end of file
++    return literals

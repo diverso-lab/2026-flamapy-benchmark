@@ -1,0 +1,71 @@
+diff --git a/flamapy/metamodels/pysat_metamodel/operations/pysat_backbone.py b/flamapy/metamodels/pysat_metamodel/operations/pysat_backbone.py
+index 832e856..1ad8f62 100644
+--- a/flamapy/metamodels/pysat_metamodel/operations/pysat_backbone.py
++++ b/flamapy/metamodels/pysat_metamodel/operations/pysat_backbone.py
+@@ -82,9 +82,9 @@ def _backbone_literals(solver: Solver, candidates: set[int], top_variable: int)
+         selector = top_variable
+         solver.add_clause([-lit for lit in candidates] + [selector])
+         set_phases(solver, [-lit for lit in candidates])
+-        satisfiable = solver.solve(assumptions=[-selector])
+-        solver.add_clause([selector])  # retire the clause of this round
+-        if not satisfiable:
++        if not solver.solve(assumptions=[-selector]):
+             return candidates
++        # read the model before adding a clause: some solvers (CaDiCaL) drop it on add_clause
+         candidates &= set(solver.get_model())
++        solver.add_clause([selector])  # retire the clause of this round
+     return candidates
+diff --git a/flamapy/metamodels/pysat_metamodel/operations/pysat_false_optional_features.py b/flamapy/metamodels/pysat_metamodel/operations/pysat_false_optional_features.py
+index db07844..2e60c3b 100644
+--- a/flamapy/metamodels/pysat_metamodel/operations/pysat_false_optional_features.py
++++ b/flamapy/metamodels/pysat_metamodel/operations/pysat_false_optional_features.py
+@@ -99,9 +99,8 @@ def implied_pairs(solver: Solver, pairs: set[tuple[int, int]],
+         solver.add_clause([auxiliary[pair] for pair in pending] + [selector])
+         set_phases(solver, [auxiliary[pair] for pair in pending]
+                    + [parent for parent, _ in pending] + [-feature for _, feature in pending])
+-        satisfiable = solver.solve(assumptions=[-selector])
+-        solver.add_clause([selector])  # retire the clause of this round
+-        if not satisfiable:
++        if not solver.solve(assumptions=[-selector]):
+             break
+-        prune()
++        prune()  # reads the model: before adding a clause, which makes CaDiCaL drop it
++        solver.add_clause([selector])  # retire the clause of this round
+     return pending
+diff --git a/tests/operations/backbone_test.py b/tests/operations/backbone_test.py
+index 3e9e970..0fa515c 100644
+--- a/tests/operations/backbone_test.py
++++ b/tests/operations/backbone_test.py
+@@ -153,3 +153,32 @@ def test_results_keep_the_model_order():
+     for operation in (PySATCoreFeatures(), PySATDeadFeatures(), PySATFalseOptionalFeatures()):
+         result = operation.execute(sat).get_result()
+         assert result == sorted(result, key=order.__getitem__)
++
++
++SOLVERS = ['glucose3', 'glucose4', 'minisat22', 'lingeling', 'maplesat', 'cadical153']
++
++
++@pytest.mark.parametrize('solver_name', SOLVERS)
++def test_every_pysat_solver(solver_name, monkeypatch):
++    """The operations hard-code glucose3; tools (and the benchmark) rebind `Solver` to pick another
++    PySAT solver. CaDiCaL drops the last model when a clause is added and aborts the process if
++    it is read afterwards, so the order of the calls matters."""
++    from pysat.solvers import Solver as PySATSolver
++    from flamapy.metamodels.pysat_metamodel.operations import (
++        pysat_backbone,
++        pysat_false_optional_features,
++    )
++
++    def factory(*args, **kwargs):
++        kwargs['name'] = solver_name
++        return PySATSolver(*args, **kwargs)
++
++    monkeypatch.setattr(pysat_backbone, 'Solver', factory)
++    monkeypatch.setattr(pysat_false_optional_features, 'Solver', factory)
++    for seed in range(6):
++        _check(_random_model(seed), 'distributive')
++    _check(SMARTWATCH, 'tseytin')
++    void = FmToPysat(_read(VOID)).transform()
++    assert PySATCoreFeatures().execute(void).get_result() == []
++    assert PySATDeadFeatures().execute(void).get_result() == ['Root', 'A', 'B', 'C']
++    assert PySATFalseOptionalFeatures().execute(void).get_result() == ['B', 'C']

@@ -1,0 +1,5 @@
+ M flamapy/metamodels/pysat_metamodel/operations/__init__.py
+ M flamapy/metamodels/pysat_metamodel/operations/pysat_backbone.py
+ M flamapy/metamodels/pysat_metamodel/operations/pysat_false_optional_features.py
+ M flamapy/metamodels/pysat_metamodel/operations/pysat_minimum_configuration.py
+?? tests/operations/backbone_test.py

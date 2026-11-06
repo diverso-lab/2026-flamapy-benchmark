@@ -1,0 +1,16 @@
+started pid 33559
+  log:    tail -f results/rq2_sat_v2/runner.log
+  status: .venv/bin/python -m campaign.runner status --out results/rq2_sat_v2
+[driver-sat-v2 2026-11-05_20:11:48] waiting for runner 33559 (rq2_sat_v2)
+rq2_sat_v2  (results/rq2_sat_v2)
+  flamapy-sat:glucose3      1551/1551  crash=4 not_run=30 success=7319 timeout=402
+  this run: 1551/1551 tasks, eta 0:00:00, updated 2026-11-06T03:05:26
+[driver-sat-v2 2026-11-06_03:05:48] RQ2_SAT_V2 DONE
+started pid 65000
+  log:    tail -f results/rq2_sat_solvers_v2/runner.log
+  status: .venv/bin/python -m campaign.runner status --out results/rq2_sat_solvers_v2
+[driver-sat-v2 2026-11-06_03:05:48] waiting for runner 65000 (rq2_sat_solvers_v2)
+  flamapy-sat:maplesat      1551/1551  not_run=30 success=7303 timeout=422
+  flamapy-sat:cadical153    1551/1551  crash=3276 not_run=30 success=4021 timeout=428
+  this run: 9306/9306 tasks, eta 0:00:00, updated 2026-11-06T11:50:14
+[driver-sat-v2 2026-11-06_11:50:50] RQ2_SAT_SOLVERS_V2 DONE

@@ -1,0 +1,45 @@
+{
+  "name": "rq2_sat_solvers_v2",
+  "description": "Effect of the PySAT solver (six solvers) with the new SAT algorithms. pysat_metamodel develop working tree copied from the Mac on 2026-11-05 (snapshot sat_v2_snapshot_2026-11-05.tar.gz): core/dead (backbone) and false-optional features prune candidates with extreme-phase models and prove the rest in grouped calls; same results, far fewer solver calls on large models. Same models, ops, 3 reps, 60 s timeout and CPUs as rq2_sat_solvers.",
+  "tools": [
+    "flamapy-sat:glucose3",
+    "flamapy-sat:glucose4",
+    "flamapy-sat:minisat22",
+    "flamapy-sat:lingeling",
+    "flamapy-sat:maplesat",
+    "flamapy-sat:cadical153"
+  ],
+  "reps": 3,
+  "timeout_s": 60,
+  "ops": [
+    "Satisfiable",
+    "CoreFeatures",
+    "DeadFeatures",
+    "FalseOptionalFeatures",
+    "ConfigurationsNumber"
+  ],
+  "workers": 6,
+  "cpus": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "py_mem_limit_gb": 8,
+  "python": "/home/jagalindo/code/sat_v2/venv/bin/python",
+  "seed": 2026,
+  "models": {
+    "manifest": "prepared/manifest.csv",
+    "include_duplicates": false
+  },
+  "flamapy_repos": [
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/flamapy_fw",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/fm_metamodel",
+    "/home/jagalindo/code/sat_v2/pysat_metamodel",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/bdd_metamodel",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/z3_metamodel",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/flamapy"
+  ]
+}

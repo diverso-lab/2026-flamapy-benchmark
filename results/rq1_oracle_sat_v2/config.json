@@ -1,0 +1,26 @@
+{
+  "name": "rq1_oracle_sat_v2",
+  "description": "RQ1 oracle, flamapy SAT only, rerun with the grouped core/dead/false-optional algorithms (pysat_metamodel bfee6ab) on the models that rq1/oracle.py enumerated exhaustively. Correctness only; timings not used. Substituted into rq1_oracle with rq1/check_oracle.py --replace.",
+  "tools": [
+    "flamapy-sat:glucose3"
+  ],
+  "ops": [
+    "Satisfiable",
+    "CoreFeatures",
+    "DeadFeatures",
+    "FalseOptionalFeatures",
+    "ConfigurationsNumber",
+    "Configurations"
+  ],
+  "reps": 1,
+  "timeout_s": 120,
+  "workers": 1,
+  "java_xmx": "2g",
+  "python": "/Users/jagalindo/Documents/Projects/Work/Papers/flamapy/2026-flamapy-benchmark/.venv/bin/python",
+  "seed": 2026,
+  "models": {
+    "manifest": "prepared/manifest.csv",
+    "include_duplicates": false,
+    "ids_file": "prepared/oracle_ids.json"
+  }
+}

@@ -1,0 +1,2 @@
+pysat_metamodel develop 3b8e995 (perf 1500019 + style 3b8e995 on 07dfc2f); snapshot tarball = same tree before the commit
+pysat_metamodel develop bfee6ab = fixed tree used by rq2_sat_solvers_v3
