@@ -1,0 +1,41 @@
+{
+  "name": "rq2_sat_auto",
+  "description": "RQ2 flamapy-sat (Glucose3) rerun on the 130 models whose CNF changes with the flamapy 2.9 default cnf_method='auto' (the 129 models where auto picks Tseytin for at least one constraint, results/cnf_methods/final/auto.jsonl, plus Bausatz_2022_Burgers, which timed out in the distributive transform in rq2_sat_v2). Same ops, 5 reps, 300 s timeout and CPUs as rq2_sat_v2; pysat_metamodel/fm_metamodel at the 2.9.0 commits (auto default). Merge into rq2_sat_v2 with rq2/patch_results.py.",
+  "tools": [
+    "flamapy-sat:glucose3"
+  ],
+  "reps": 5,
+  "timeout_s": 300,
+  "ops": [
+    "Satisfiable",
+    "CoreFeatures",
+    "DeadFeatures",
+    "FalseOptionalFeatures",
+    "ConfigurationsNumber"
+  ],
+  "workers": 6,
+  "cpus": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "py_mem_limit_gb": 8,
+  "python": "/home/jagalindo/code/sat_v2/venv/bin/python",
+  "seed": 2026,
+  "models": {
+    "manifest": "prepared/manifest.csv",
+    "include_duplicates": false,
+    "ids_file": "prepared/ids_cnf_auto_subset.json"
+  },
+  "flamapy_repos": [
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/flamapy_fw",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/fm_metamodel",
+    "/home/jagalindo/code/sat_v2/pysat_metamodel",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/bdd_metamodel",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/z3_metamodel",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/flamapy"
+  ]
+}

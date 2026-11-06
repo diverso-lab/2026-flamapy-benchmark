@@ -74,6 +74,28 @@ Each compiler × method gets its own process and budget (`sdd@tseytin`, …); `-
 those phases and the analyser merges them into the existing results (`results/cnf_methods/final/*.jsonl`
 must be copied over from the Mac, they are not in git). Start with `--limit 10` to see the times.
 
+### After the 2.9.0 freeze: the SAT column with the `auto` CNF default
+
+flamapy 2.9.0 encodes cross-tree constraints with `cnf_method='auto'` (Tseytin only for the
+constraints whose distributive expansion would be larger). That changes the clauses of 129 of the
+1,538 models (`results/cnf_methods/final/auto.jsonl`, eCos/Linux style, 313–6,467 features) and
+nothing else, so only those models plus `Bausatz_2022_Burgers` (a distributive-transform timeout in
+`rq2_sat_v2`) need a rerun: `prepared/ids_cnf_auto_subset.json` (130 ids),
+`campaign/configs/rq2_sat_auto.json`.
+
+```bash
+# pysat_metamodel and fm_metamodel at the 2.9.0 commits (auto default), same venv layout as rq2_sat_v2
+nohup .venv/bin/python campaign/runner.py run --config campaign/configs/rq2_sat_auto.json \
+    --out results/rq2_sat_auto --quiet > results/rq2_sat_auto.log 2>&1 &
+# then splice the 130 models into the v2 column and regenerate the final report
+.venv/bin/python rq2/patch_results.py results/rq2_sat_v2 results/rq2_sat_auto results/rq2_sat_v3
+.venv/bin/python rq2/analyze.py ... --replace flamapy-sat:glucose3=results/rq2_sat_v3
+```
+
+Expected from the verification run on the Mac: identical values, transformation 2.5x faster on
+those models, query times within 10%, and `embtoolkit` / `linux-2.6.33.3` encoded in under a second
+instead of timing out.
+
 ## 3. Monitor
 
 ```bash
