@@ -57,6 +57,13 @@ rq1/oracle_values.jsonl
 
 # Oracle campaign values (up to 1.4 GB per tool: every configuration); regenerate by re-running
 results/rq1_oracle/*.values.jsonl
+results/rq1_oracle_sat_v2/*.values.jsonl
+
+# Lab source snapshots (29 MB each; the diffs and SHA256SUMS next to them are kept)
+results/lab_i9_extras/*.tar.gz
+
+# Console output of the rq1 scripts
+results/*.log
 
 # CNF-method verification: raw events are large and reproducible; reports are kept
 results/cnf_methods/*/*.jsonl
