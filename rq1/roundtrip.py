@@ -44,16 +44,21 @@ FORMATS = {
     'featureide+refactorings': ('FeatureIDEWriter', 'FeatureIDEReader', '.xml'),
     'glencoe+refactorings': ('GlencoeWriter', 'GlencoeReader', '.gfm.json'),
 }
+ALL_FORMATS = dict(FORMATS)   # the report lists every format, also the ones not rerun
 
 
-def clauses_by_name(fm) -> frozenset:
+def clauses_by_name(fm, rename: dict | None = None) -> frozenset:
     """The model's CNF (flamapy's default distributive encoding, feature variables only), with
-    every literal written as (feature name, polarity), so two models can be compared by name."""
+    every literal written as (feature name, polarity), so two models can be compared by name.
+    `rename` maps the names of a written model back to the original ones (writers that rewrite
+    names, such as AFMWriter, expose the mapping)."""
     from flamapy.metamodels.pysat_metamodel.transformations import FmToPysat
     sat = FmToPysat(fm).transform()
     if sat.auxiliary_variables:
         raise ValueError('CNF has auxiliary variables')
-    return frozenset(frozenset((sat.features[abs(lit)], lit > 0) for lit in clause)
+    rename = rename or {}
+    return frozenset(frozenset((rename.get(sat.features[abs(lit)], sat.features[abs(lit)]), lit > 0)
+                               for lit in clause)
                      for clause in sat.get_all_clauses())
 
 
@@ -114,9 +119,12 @@ def one(path: str) -> dict:
             target = str(Path(tmp) / f'model{ext}')
             try:
                 if fmt.endswith('+refactorings'):
-                    getattr(t, w)(target, fm, apply_refactorings=True).transform()
+                    writer = getattr(t, w)(target, fm, apply_refactorings=True)
                 else:
-                    getattr(t, w)(target, fm).transform()
+                    writer = getattr(t, w)(target, fm)
+                writer.transform()
+                # writers that rewrite names (AFM words) expose original -> written
+                rename = {v: k for k, v in getattr(writer, 'mapping_names', {}).items()}
             except Exception as exc:  # noqa: BLE001
                 msg = f'{type(exc).__name__}: {exc}'[:150]
                 kind = 'unsupported' if any(k in msg.lower() for k in ('not supported', 'unsupported', 'cannot be represented', 'cannot be written', 'cannot represent')) else 'write_error'
@@ -128,7 +136,7 @@ def one(path: str) -> dict:
                 out[fmt] = {'status': 'read_error', 'detail': f'{type(exc).__name__}: {exc}'[:150]}
                 continue
             diffs = []
-            names = sorted(f.name for f in fm2.get_features())
+            names = sorted(rename.get(f.name, f.name) for f in fm2.get_features())
             missing = set(ref_names) - set(names)
             helpers = set(names) - set(ref_names)
             if missing:
@@ -138,7 +146,7 @@ def one(path: str) -> dict:
             equivalence = 'not checked (features missing)'
             if not missing:
                 try:
-                    cnf = clauses_by_name(fm2)
+                    cnf = clauses_by_name(fm2, rename)
                     reference = ref_cnf | helper_definitions(fm2, helpers) if helpers else ref_cnf
                 except Exception as exc:  # noqa: BLE001
                     out[fmt] = {'status': 'analysis_error', 'detail': f'{type(exc).__name__}: {exc}'[:150]}
@@ -161,8 +169,18 @@ def main() -> None:
     ap.add_argument('--jobs', type=int, default=8)
     ap.add_argument('--timeout', type=int, default=300, help='per model, all formats')
     ap.add_argument('--max-features', type=int, default=0)
+    ap.add_argument('--formats', help='comma-separated formats to rerun; the rows of the other '
+                    'formats are kept from the existing rq1/roundtrip.csv')
     ap.add_argument('--one', nargs=1, help=argparse.SUPPRESS)
     args = ap.parse_args()
+    if args.formats:
+        keep = set(args.formats.split(','))
+        unknown = keep - set(FORMATS)
+        if unknown:
+            ap.error(f'unknown formats: {", ".join(sorted(unknown))}')
+        for fmt in list(FORMATS):
+            if fmt not in keep:
+                del FORMATS[fmt]
     if args.one:
         try:
             print(json.dumps(one(args.one[0])))
@@ -178,7 +196,10 @@ def main() -> None:
 
     def run(r):
         try:
-            p = subprocess.run([sys.executable, str(Path(__file__)), '--one', str(ROOT / r['path'])],
+            command = [sys.executable, str(Path(__file__)), '--one', str(ROOT / r['path'])]
+            if args.formats:
+                command += ['--formats', args.formats]
+            p = subprocess.run(command,
                                capture_output=True, text=True, timeout=args.timeout, cwd=str(ROOT))
             line = (p.stdout.strip().splitlines() or ['{"_error": "no output"}'])[-1]
             results[r['model_id']] = json.loads(line)
@@ -192,9 +213,20 @@ def main() -> None:
 
     table: dict[str, Counter] = defaultdict(Counter)
     details: dict[tuple[str, str], Counter] = defaultdict(Counter)
+    kept_rows = []
+    if args.formats and (ROOT / 'rq1/roundtrip.csv').exists():
+        with open(ROOT / 'rq1/roundtrip.csv', newline='') as fh:
+            kept_rows = [row for row in csv.DictReader(fh) if row['format'] not in FORMATS]
+        for row in kept_rows:
+            table[row['format']][row['status']] += 1
+            if row['status'] != 'ok':
+                details[(row['format'], row['status'])][row['detail'].split(':')[0][:60]] += 1
     with open(ROOT / 'rq1/roundtrip.csv', 'w', newline='') as fh:
         w = csv.writer(fh)
         w.writerow(['model_id', 'n_features', 'language_level', 'format', 'status', 'detail', 'equivalence'])
+        for row in kept_rows:
+            w.writerow([row['model_id'], row['n_features'], row['language_level'], row['format'],
+                        row['status'], row['detail'], row['equivalence']])
         nf = {r['model_id']: r for r in rows}
         for mid, res in sorted(results.items()):
             if '_error' in res:
@@ -213,7 +245,7 @@ def main() -> None:
              f'{len(rows)} unique models; UVL -> format -> flamapy reader, compared on features, number of '
              'constraints and logical equivalence (SAT: each model entails every CNF clause of the other).', '',
              '| Format | ' + ' | '.join(statuses) + ' |', '|---|' + '---|' * len(statuses)]
-    for fmt in FORMATS:
+    for fmt in ALL_FORMATS:
         lines.append(f'| {fmt} | ' + ' | '.join(str(table[fmt].get(s, 0)) for s in statuses) + ' |')
     lines += ['', '## Most frequent non-ok details', '']
     for (fmt, st), c in sorted(details.items()):
