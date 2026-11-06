@@ -1,0 +1,41 @@
+{
+  "name": "rq2_bdd_final",
+  "description": "RQ2 flamapy-bdd column rerun at the frozen 2.9.0 BDD code (pure-Python dd, no flamapy-cudd): the 6 November commits move core, dead and false-optional features to BDD traversals and the decisions to exact probabilities, after rq2_bdd_opt_nofast_v2 (5 November) was run. Same models, ops, 5 reps, 300 s timeout and CPUs. Splice into the final report with rq2/analyze.py --replace flamapy-bdd=results/rq2_bdd_final.",
+  "tools": [
+    "flamapy-bdd"
+  ],
+  "ops": [
+    "Satisfiable",
+    "CoreFeatures",
+    "DeadFeatures",
+    "FalseOptionalFeatures",
+    "ConfigurationsNumber"
+  ],
+  "reps": 5,
+  "timeout_s": 300,
+  "workers": 6,
+  "cpus": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "java_xmx": "8g",
+  "py_mem_limit_gb": 8,
+  "python": "/home/jagalindo/code/bdd_opt/venv_nofast/bin/python",
+  "seed": 2026,
+  "models": {
+    "manifest": "prepared/manifest.csv",
+    "include_duplicates": false
+  },
+  "flamapy_repos": [
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/flamapy_fw",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/fm_metamodel",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/pysat_metamodel",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/z3_metamodel",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/flamapy",
+    "/home/jagalindo/code/bdd_opt/bdd_metamodel"
+  ]
+}

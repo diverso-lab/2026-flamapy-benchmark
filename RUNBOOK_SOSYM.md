@@ -74,6 +74,22 @@ Each compiler × method gets its own process and budget (`sdd@tseytin`, …); `-
 those phases and the analyser merges them into the existing results (`results/cnf_methods/final/*.jsonl`
 must be copied over from the Mac, they are not in git). Start with `--limit 10` to see the times.
 
+### After the 2.9.0 freeze: the BDD column at the final code
+
+The BDD column of the paper (`rq2_bdd_opt_nofast_v2`, 5 November) predates the 6 November BDD
+commits (core/dead/false-optional from BDD traversals, decisions on exact probabilities). Once the
+BDD code is frozen for 2.9.0, rerun the column (hours on the i9) and splice it:
+
+```bash
+nohup .venv/bin/python campaign/runner.py run --config campaign/configs/rq2_bdd_final.json \
+    --out results/rq2_bdd_final --quiet > results/rq2_bdd_final.log 2>&1 &
+.venv/bin/python rq2/analyze.py results/rq2_main --replace flamapy-sat:glucose3=results/rq2_sat_v3 \
+    --replace flamapy-bdd=results/rq2_bdd_final
+.venv/bin/python scripts/generate_plots_final.py --out plots_final
+```
+
+`ZENODO_DEPOSIT.md` lists what goes into the archived replication package once both reruns are in.
+
 ### After the 2.9.0 freeze: the SAT column with the `auto` CNF default
 
 flamapy 2.9.0 encodes cross-tree constraints with `cnf_method='auto'` (Tseytin only for the
