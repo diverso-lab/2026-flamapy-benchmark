@@ -1,0 +1,35 @@
+\begin{tabular}{llrrrrl}
+\toprule
+\textbf{Tool} & \textbf{Operation} & $n$ & \textbf{Median ratio} & $p$ (Holm) & $\hat{A}_{12}$ & \textbf{Effect} \\
+\midrule
+BDD & Satisfiable & 1398 & 0.04$\times$ & $<$0.001 & 0.00 & large \\
+BDD & CoreFeatures & 1398 & 2.55$\times$ & $<$0.001 & 0.86 & large \\
+BDD & DeadFeatures & 1398 & 2.58$\times$ & $<$0.001 & 0.83 & large \\
+BDD & FalseOptionalFeatures & 1398 & 0.82$\times$ & 0.033 & 0.40 & small \\
+BDD & ConfigurationsNumber & 1129 & 0.15$\times$ & $<$0.001 & 0.16 & large \\
+\midrule
+Z3 & Satisfiable & 1532 & 7.35$\times$ & $<$0.001 & 0.92 & large \\
+Z3 & CoreFeatures & 1526 & 40.67$\times$ & $<$0.001 & 0.96 & large \\
+Z3 & DeadFeatures & 1526 & 51.90$\times$ & $<$0.001 & 0.96 & large \\
+Z3 & FalseOptionalFeatures & 1528 & 9.90$\times$ & $<$0.001 & 0.89 & large \\
+Z3 & ConfigurationsNumber & 1018 & 162.92$\times$ & $<$0.001 & 0.88 & large \\
+\midrule
+FaMa-Sat4j & Satisfiable & 1060 & 446.79$\times$ & $<$0.001 & 1.00 & large \\
+FaMa-Sat4j & CoreFeatures & 0 & ---$\times$ & --- & --- & --- \\
+FaMa-Sat4j & DeadFeatures & 1058 & 479.87$\times$ & $<$0.001 & 1.00 & large \\
+FaMa-Sat4j & FalseOptionalFeatures & 1058 & 72.87$\times$ & $<$0.001 & 1.00 & large \\
+FaMa-Sat4j & ConfigurationsNumber & 861 & 25.86$\times$ & $<$0.001 & 0.80 & large \\
+\midrule
+FaMa-Choco & Satisfiable & 1059 & 1082.60$\times$ & $<$0.001 & 1.00 & large \\
+FaMa-Choco & CoreFeatures & 948 & 544.17$\times$ & $<$0.001 & 1.00 & large \\
+FaMa-Choco & DeadFeatures & 1054 & 853.20$\times$ & $<$0.001 & 1.00 & large \\
+FaMa-Choco & FalseOptionalFeatures & 1059 & 142.75$\times$ & $<$0.001 & 1.00 & large \\
+FaMa-Choco & ConfigurationsNumber & 877 & 12.80$\times$ & $<$0.001 & 0.75 & large \\
+\midrule
+FeatureIDE & Satisfiable & 1486 & 625.14$\times$ & $<$0.001 & 1.00 & large \\
+FeatureIDE & CoreFeatures & 1486 & 81.03$\times$ & $<$0.001 & 0.98 & large \\
+FeatureIDE & DeadFeatures & 1486 & 47.32$\times$ & $<$0.001 & 0.96 & large \\
+FeatureIDE & FalseOptionalFeatures & 1486 & 46.24$\times$ & $<$0.001 & 0.92 & large \\
+FeatureIDE & ConfigurationsNumber & 1083 & 28.96$\times$ & $<$0.001 & 0.79 & large \\
+\bottomrule
+\end{tabular}
