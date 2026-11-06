@@ -90,6 +90,26 @@ nohup .venv/bin/python campaign/runner.py run --config campaign/configs/rq2_bdd_
 
 `ZENODO_DEPOSIT.md` lists what goes into the archived replication package once both reruns are in.
 
+### Launched 2026-11-06 20:11 (lab, screen session `v290`)
+
+Both reruns were launched from the 2.9.0 snapshot `~/code/v290` (tarball of the six repositories
+at the commits in `~/code/v290/COMMIT.txt`, each directory given a local snapshot commit whose
+message carries the origin hash; venv `~/code/v290/venv`, Python 3.12) by
+`~/code/sosym_driver_v290.sh` inside `screen -S v290`: `rq2_sat_auto` (130 models) first, then
+`rq2_bdd_final` (1,538 models, hours), then `rq2/patch_results.py` splices the SAT subset into
+`results/rq2_sat_v3`. Lab-side configs with the lab paths: `~/code/v290/rq2_sat_auto.json`,
+`~/code/v290/rq2_bdd_final.json`.
+
+```bash
+ssh lab screen -r v290                      # attach (Ctrl-A D to detach); log: ~/code/sosym_v290.log
+ssh lab 'cd ~/code/2026-flamapy-benchmark && .venv/bin/python -m campaign.runner status --out results/rq2_bdd_final'
+# when ALL DONE appears in the log, copy results/rq2_sat_auto, results/rq2_sat_v3 and
+# results/rq2_bdd_final back here and run:
+python rq2/analyze.py results/rq2_main --replace flamapy-sat:glucose3=results/rq2_sat_v3 \
+    --replace flamapy-bdd=results/rq2_bdd_final
+python rq2/make_tables_tex.py && python scripts/generate_plots_final.py --out plots_final
+```
+
 ### After the 2.9.0 freeze: the SAT column with the `auto` CNF default
 
 flamapy 2.9.0 encodes cross-tree constraints with `cnf_method='auto'` (Tseytin only for the
