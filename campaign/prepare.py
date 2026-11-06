@@ -9,6 +9,9 @@ For each .uvl in the UVLHub archive it records:
                   models use, so they are reported as a known limitation instead)
   * parse         whether flamapy's UVLReader reads it, plus feature/constraint counts and the
                   UVL language level
+  * names         the number of distinct feature names; a model that repeats names is excluded
+                  (decision 2026-11-05: UVL requires unique names, and tools resolve repeated
+                  names differently, by name or by node, so their answers are not comparable)
   * fama          whether the model converts to FaMa XML without dropping constraints; if so the
                   XML is written to prepared/fama/<model_id>.fama
 
@@ -31,7 +34,7 @@ MODELS = ROOT / '.models'
 PREPARED = ROOT / 'prepared'
 
 FIELDS = ['model_id', 'path', 'sha256', 'duplicate_of', 'composed', 'parse_status', 'parse_error',
-          'n_features', 'n_constraints', 'language_level', 'fama_status', 'fama_dropped', 'fama_path',
+          'n_features', 'n_feature_names', 'n_constraints', 'language_level', 'fama_status', 'fama_dropped', 'fama_path',
           'excluded', 'exclusion_reason']
 
 
@@ -48,6 +51,7 @@ def _inspect_one(path: str, fama_out: str) -> dict[str, str]:
         fm = UVLReader(path).transform()
         out['parse_status'] = 'ok'
         out['n_features'] = str(len(fm.get_features()))
+        out['n_feature_names'] = str(len({f.name for f in fm.get_features()}))
         out['n_constraints'] = str(len(fm.get_constraints()))
     except Exception as exc:  # noqa: BLE001
         out['parse_status'] = 'error'
@@ -130,6 +134,9 @@ def main() -> None:
             reasons.append('composed (UVL imports)')
         if row.get('parse_status') != 'ok':
             reasons.append(f"flamapy parse {row.get('parse_status')}")
+        elif row.get('n_feature_names') and row['n_feature_names'] != row.get('n_features'):
+            reasons.append(f"repeated feature names ({row['n_features']} features, "
+                           f"{row['n_feature_names']} names)")
         row['excluded'] = 'yes' if reasons else ''
         row['exclusion_reason'] = '; '.join(reasons)
 
