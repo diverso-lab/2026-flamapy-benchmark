@@ -1,0 +1,11 @@
+[driver-nofast 2026-11-03_20:05:48] waiting for RQ2_BDD_OPT DONE in ~/code/sosym_rq2.log
+started pid 788070
+  log:    tail -f results/rq2_bdd_opt_nofast/runner.log
+  status: .venv/bin/python -m campaign.runner status --out results/rq2_bdd_opt_nofast
+[driver-nofast 2026-11-05_11:00:49] waiting for runner 788070
+rq2_bdd_opt_nofast  (results/rq2_bdd_opt_nofast)
+  flamapy-bdd               1551/1551  not_run=760 success=6995
+  this run: 1551/1551 tasks, eta 0:00:00, updated 2026-11-05T13:14:45
+[driver-nofast 2026-11-05_13:14:49] RQ2_BDD_OPT_NOFAST DONE
+DRIVER-EXIT
+kjagalindo@fedora:~/code/bdd_opt\]133;A;cl=m;aid=179805]1337;SetUserVar=WEZTERM_PROG=]1337;SetUserVar=WEZTERM_USER=amFnYWxpbmRv]1337;SetUserVar=WEZTERM_IN_TMUX=MA==]1337;SetUserVar=WEZTERM_HOST=ZmVkb3Jh]7;file://fedora/home/jagalindo/code/bdd_opt/\]3008;start=559142d5-4f2b-4128-95c5-3e02a1eee7f3;type=shell;machineid=ae2b6a38adfe4f42b1a966b08ef5b6ae;user=jagalindo;hostname=fedora;bootid=a0e4d62f-45b7-4251-93dd-3a1b8e5846a7;pid=179805;cwd=/home/jagalindo/code/bdd_opt\[?2004h]133;P;k=i[jagalindo@fedora bdd_opt]$ ]133;B

@@ -1,0 +1,41 @@
+{
+  "name": "rq2_bdd_opt_nofast_v2",
+  "description": "RQ2 main, flamapy-bdd only: BDD optimizations + exact core/dead/variant features (bdd_metamodel develop working tree, uncommitted, copied from the Mac on 2026-11-05; snapshot bdd_opt_snapshot_2026-11-05_fixed.tar.gz), without flamapy-cudd (builder=python). Same models, ops, reps, timeout and CPUs as rq2_main.",
+  "tools": [
+    "flamapy-bdd"
+  ],
+  "ops": [
+    "Satisfiable",
+    "CoreFeatures",
+    "DeadFeatures",
+    "FalseOptionalFeatures",
+    "ConfigurationsNumber"
+  ],
+  "reps": 5,
+  "timeout_s": 300,
+  "workers": 6,
+  "cpus": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "java_xmx": "8g",
+  "py_mem_limit_gb": 8,
+  "python": "/home/jagalindo/code/bdd_opt/venv_nofast/bin/python",
+  "seed": 2026,
+  "models": {
+    "manifest": "prepared/manifest.csv",
+    "include_duplicates": false
+  },
+  "flamapy_repos": [
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/flamapy_fw",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/fm_metamodel",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/pysat_metamodel",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/z3_metamodel",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/flamapy",
+    "/home/jagalindo/code/bdd_opt/bdd_metamodel"
+  ]
+}

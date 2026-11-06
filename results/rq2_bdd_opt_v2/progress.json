@@ -1,0 +1,13 @@
+{
+  "done": 1551,
+  "total": 1551,
+  "elapsed_s": 7016,
+  "eta_s": 0,
+  "statuses": {
+    "done": 1551,
+    "success": 35360,
+    "not_run": 680,
+    "timeout": 3
+  },
+  "updated_at": "2026-11-05T19:41:45"
+}

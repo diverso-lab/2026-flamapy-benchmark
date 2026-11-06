@@ -1,0 +1,18 @@
+started pid 3803
+  log:    tail -f results/rq2_bdd_opt_nofast_v2/runner.log
+  status: .venv/bin/python -m campaign.runner status --out results/rq2_bdd_opt_nofast_v2
+[driver-v2 2026-11-05_15:29:47] waiting for runner 3803 (rq2_bdd_opt_nofast_v2)
+rq2_bdd_opt_nofast_v2  (results/rq2_bdd_opt_nofast_v2)
+  flamapy-bdd               1551/1551  not_run=760 success=6995
+  this run: 1551/1551 tasks, eta 0:00:00, updated 2026-11-05T17:43:49
+[driver-v2 2026-11-05_17:44:48] RQ2_BDD_OPT_NOFAST_V2 DONE
+started pid 18190
+  log:    tail -f results/rq2_bdd_opt_v2/runner.log
+  status: .venv/bin/python -m campaign.runner status --out results/rq2_bdd_opt_v2
+[driver-v2 2026-11-05_17:44:48] waiting for runner 18190 (rq2_bdd_opt_v2)
+rq2_bdd_opt_v2  (results/rq2_bdd_opt_v2)
+  flamapy-bdd               1551/1551  not_run=680 success=7072 timeout=3
+  this run: 1551/1551 tasks, eta 0:00:00, updated 2026-11-05T19:41:45
+[driver-v2 2026-11-05_19:41:48] RQ2_BDD_OPT_V2 DONE
+DRIVER-EXIT
+kjagalindo@fedora:~/code/bdd_opt\]133;A;cl=m;aid=3797]1337;SetUserVar=WEZTERM_PROG=]1337;SetUserVar=WEZTERM_USER=amFnYWxpbmRv]1337;SetUserVar=WEZTERM_IN_TMUX=MA==]1337;SetUserVar=WEZTERM_HOST=ZmVkb3Jh]7;file://fedora/home/jagalindo/code/bdd_opt/\]3008;start=c07e7f3b-7f40-4f90-9acd-e5d16d1fab1b;type=shell;machineid=ae2b6a38adfe4f42b1a966b08ef5b6ae;user=jagalindo;hostname=fedora;bootid=b8fdfcda-514e-4ada-9747-8de073e492f2;pid=3797;cwd=/home/jagalindo/code/bdd_opt\[?2004h]133;P;k=i[jagalindo@fedora bdd_opt]$ ]133;B

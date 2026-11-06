@@ -1,0 +1,1035 @@
+diff --git a/.github/workflows/main.yml b/.github/workflows/main.yml
+index 7981af4..eb30f96 100644
+--- a/.github/workflows/main.yml
++++ b/.github/workflows/main.yml
+@@ -40,6 +40,11 @@ jobs:
+           mypy -p flamapy
+   pytest:
+     runs-on: ubuntu-latest
++    strategy:
++      fail-fast: false
++      matrix:
++        # dd ships a pure-Python engine (autoref); the CUDD engine needs dd built from source.
++        dd-engine: [autoref, cudd]
+     steps:
+       - uses: actions/checkout@v4
+       - name: Set up Python 3.11
+@@ -56,6 +61,15 @@ jobs:
+           sudo apt update
+           sudo apt install graphviz -y
+           pip install graphviz
++      - name: Build dd with CUDD
++        if: matrix.dd-engine == 'cudd'
++        run: |
++          pip install cython setuptools wheel
++          DD_FETCH=1 DD_CUDD=1 pip install --force-reinstall --no-deps --no-build-isolation \
++            --no-binary dd "dd==0.6.0"
++      - name: Check the dd engine
++        run: |
++          python -c "from flamapy.metamodels.bdd_metamodel.models.bdd_model import DD_BACKEND as b; print(b); assert b == '${{ matrix.dd-engine }}'"
+       - name: Running test
+         run: |
+           python -m pytest
+diff --git a/README.md b/README.md
+index 9341b18..b66b575 100644
+--- a/README.md
++++ b/README.md
+@@ -9,4 +9,37 @@ the [dd](https://github.com/tulip-control/dd) library.
+ 
+ ```bash
+ pip install flamapy-bdd
++pip install flamapy-bdd[fast]   # optional: native builder for large models (see below)
+ ```
++
++`pip install dd` provides dd's pure-Python engine. For larger models, build dd against
++[CUDD](https://github.com/ivmai/cudd), which is much faster and enables dynamic variable
++reordering:
++
++```bash
++pip install cython
++DD_FETCH=1 DD_CUDD=1 pip install --force-reinstall --no-deps --no-build-isolation --no-binary dd "dd==0.6.0"
++```
++
++## How the BDD is built
++
++With the `fast` extra, `FmToBDD` builds the BDD natively with **Logic2BDD** on CUDD
++(David Fernández-Amorós, UNED; package [flamapy-cudd](https://github.com/flamapy/cudd_native))
++and loads it into the `dd` engine in use. That handles models with over a thousand features
++(see `benchmarks/`).
++
++Without it, `FmToBDD` conjoins the clauses of the feature model one at a time over a static
++variable order inspired by Logic2BDD. With the CUDD engine it also reorders variables
++dynamically while building. Every option can be passed to `FmToBDD(...)` or set with an
++environment variable; explicit arguments take precedence.
++
++| Option | Environment variable | Values (default first) |
++|--------|----------------------|------------------------|
++| `builder` | `FLAMAPY_BDD_BUILDER` | `auto` (native when installed), `native`, `python` |
++| `build` | `FLAMAPY_BDD_BUILD` | `incremental`, `monolithic` (the whole formula at once) |
++| `var_order` | `FLAMAPY_BDD_VAR_ORDER` | `tree` (feature-tree pre-order), `force` (FORCE heuristic), `model` |
++| `clause_order` | `FLAMAPY_BDD_CLAUSE_ORDER` | `minspan`, `minmax`, `model` |
++| `reorder` | `FLAMAPY_BDD_REORDER` | `auto` (on with CUDD, off otherwise), `1`, `0` |
++
++The options only change how the BDD is built, never the configurations it represents. See
++`flamapy/metamodels/bdd_metamodel/models/utils/ordering.py` and `benchmarks/`.
+diff --git a/flamapy/metamodels/bdd_metamodel/__init__.py b/flamapy/metamodels/bdd_metamodel/__init__.py
+index 52e45d1..2cd6927 100644
+--- a/flamapy/metamodels/bdd_metamodel/__init__.py
++++ b/flamapy/metamodels/bdd_metamodel/__init__.py
+@@ -1,19 +1,41 @@
++import os
++from importlib.util import find_spec
++
+ from flamapy.core.manifest import PluginManifest, OperationCapability
+ from flamapy.core.models.language_level import LanguageLevel, MajorLevel
+ 
+-# Costs/limits from the 2.8 calibration run (FlamaExperimentExecutor calibration/costs.json,
+-# 2026-07-09): BDD compilation itself is the wall — every operation was fine at 100
+-# features (counting 22ms, core/dead ~1.5s) and timed out at 200, so the ceiling applies
+-# plugin-wide, not just to counting.
++
++def _installed(module: str) -> bool:
++    try:
++        return find_spec(module) is not None
++    except (ImportError, ValueError):
++        return False
++
++
++# Costs are from the 2.8 calibration run (FlamaExperimentExecutor calibration/costs.json,
++# 2026-07-09). Compiling the BDD is the wall, so the feature limits depend on how the BDD is
++# built (benchmarks/README.md, 2026-11-02): the native builder (flamapy-cudd) compiled real
++# models of ~1200 features in seconds, the dd builder with CUDD up to ~500 features, and the
++# pure-Python dd engine up to ~300 (earlier versions ran out of memory at 200). Enumerating
++# configurations is limited by their number, whatever the builder.
++_NATIVE = (_installed("flamapy_cudd")
++           and os.environ.get("FLAMAPY_BDD_BUILDER", "auto").strip().lower() != "python")
++if _NATIVE:
++    _MAX_FEATURES = 1200
++elif _installed("dd.cudd"):
++    _MAX_FEATURES = 500
++else:
++    _MAX_FEATURES = 300
++
+ MANIFEST = PluginManifest(
+     name='bdd',
+     extension='bdd',
+     supported_level=LanguageLevel(MajorLevel.BOOLEAN, set()),
+     operations={
+-        'satisfiable': OperationCapability(max_features=150, cost=80),
+-        'configurations_number': OperationCapability(max_features=150, cost=60),
++        'satisfiable': OperationCapability(max_features=_MAX_FEATURES, cost=80),
++        'configurations_number': OperationCapability(max_features=_MAX_FEATURES, cost=60),
+         'configurations': OperationCapability(max_features=150),
+-        'core_features': OperationCapability(max_features=150, cost=120),
+-        'dead_features': OperationCapability(max_features=150, cost=120),
++        'core_features': OperationCapability(max_features=_MAX_FEATURES, cost=120),
++        'dead_features': OperationCapability(max_features=_MAX_FEATURES, cost=120),
+     },
+ )
+diff --git a/flamapy/metamodels/bdd_metamodel/models/bdd_model.py b/flamapy/metamodels/bdd_metamodel/models/bdd_model.py
+index 7d76c3c..2bf1c2c 100644
+--- a/flamapy/metamodels/bdd_metamodel/models/bdd_model.py
++++ b/flamapy/metamodels/bdd_metamodel/models/bdd_model.py
+@@ -1,6 +1,8 @@
++import importlib
+ import logging
++import sys
+ from enum import Enum
+-from typing import Any, Optional
++from typing import Any, Iterable, Optional
+ 
+ try:
+     from dd.cudd import BDD
+@@ -11,6 +13,77 @@ from flamapy.core.models import VariabilityModel
+ 
+ logger = logging.getLogger(__name__)
+ 
++# The dd engine in use: 'cudd' (C extension, only when dd is built against CUDD) or the
++# pure-Python 'autoref' that a plain `pip install dd` provides.
++DD_BACKEND = BDD.__module__.rsplit('.', 1)[-1]
++_reorder = importlib.import_module(BDD.__module__).reorder  # sifting, in both engines
++
++# Dynamic reordering while building (see BDDModel.build_bdd_incremental): sift once the
++# manager holds REORDER_MIN_NODES nodes, then again each time it grows by REORDER_GROWTH
++# since the last reordering. Small BDDs are never reordered: sifting thousands of variables
++# costs more than it saves on a BDD that stays small.
++REORDER_MIN_NODES = 50_000
++REORDER_GROWTH = 2.0
++
++# The pure-Python engine recurses once per BDD level (and the node-walking operations too),
++# so Python's recursion limit must grow with the number of variables.
++_RECURSION_BASE = 1_000
++_RECURSION_PER_VARIABLE = 4
++
++
++def exact_count(bdd: Any, node: Any, nvars: int) -> int:
++    """Exact model count of `node` over `nvars` variables, with Python integers.
++
++    Works on any dd engine with complement edges: the nodes of the support are counted
++    bottom-up (without recursion) over the levels of the support, and the variables outside
++    the support double the count.
++    """
++    def regular(edge: Any) -> Any:
++        return ~edge if edge.negated else edge
++
++    nodes: list[Any] = []
++    seen: set[Any] = set()
++    top = regular(node)
++    stack = [top] if top.var is not None else []
++    while stack:
++        current = stack.pop()
++        if current in seen:
++            continue
++        seen.add(current)
++        nodes.append(current)
++        for edge in (current.low, current.high):
++            child = regular(edge)
++            if child.var is not None and child not in seen:
++                stack.append(child)
++    level = {var: bdd.level_of_var(var) for var in {n.var for n in nodes}}
++    rank = {var: i for i, var in enumerate(sorted(level, key=level.__getitem__))}
++    n_support = len(rank)
++    counts: dict[Any, int] = {}
++
++    def edge_count(edge: Any, parent_rank: int) -> int:
++        """Models of `edge` over the support variables below `parent_rank`."""
++        if edge.var is None:
++            value, child_rank = (0 if edge.negated else 1), n_support
++        else:
++            child_rank = rank[edge.var]
++            value = counts[regular(edge)]
++            if edge.negated:
++                value = 2 ** (n_support - child_rank) - value
++        return value * 2 ** (child_rank - parent_rank - 1)
++
++    for current in sorted(nodes, key=lambda n: rank[n.var], reverse=True):
++        current_rank = rank[current.var]
++        counts[current] = (edge_count(current.low, current_rank)
++                           + edge_count(current.high, current_rank))
++    return edge_count(node, -1) * 2 ** max(nvars - n_support, 0)
++
++
++def ensure_recursion_limit(n_variables: int) -> None:
++    """Raise Python's recursion limit, if needed, for BDDs over `n_variables` variables."""
++    needed = _RECURSION_BASE + _RECURSION_PER_VARIABLE * n_variables
++    if sys.getrecursionlimit() < needed:
++        sys.setrecursionlimit(needed)
++
+ 
+ class BDDModel(VariabilityModel):
+     """A Binary Decision Diagram (BDD) representation of the feature model.
+@@ -39,12 +112,43 @@ class BDDModel(VariabilityModel):
+ 
+     def build_bdd(self, expression: str, variables: list[str]) -> None:
+         """Built a BDD from an expression representing a logical formula."""
++        ensure_recursion_limit(len(variables))
+         self.bdd.configure(reordering=False)  # Disable dynamic reordering for consistency
+         for var in variables:
+             self.bdd.declare(var)  # Declare variables in the BDD manager
+         self.vars_order = variables  # The order is crucial to detect skipped variables
+         self.root = self.bdd.add_expr(expression)  # Build the logical formula (root node)
+ 
++    def build_bdd_incremental(self,
++                              clauses: Iterable[str],
++                              variables: list[str],
++                              reorder: bool = False) -> None:
++        """Build a BDD as the conjunction of `clauses`, one clause at a time.
++
++        The variables are declared in the given order (the first one is the top level).
++        Conjoining clause by clause keeps the intermediate BDDs small when the clauses are
++        scheduled well, instead of parsing one huge expression. With `reorder`, the variables
++        are sifted between clauses when the BDD grows (REORDER_MIN_NODES, REORDER_GROWTH);
++        the engine's own automatic reordering stays disabled so that levels never change in
++        the middle of an operation, and `vars_order` is set to the final level order.
++        """
++        ensure_recursion_limit(len(variables))
++        self.bdd.configure(reordering=False)
++        for var in variables:
++            self.bdd.declare(var)
++        threshold = REORDER_MIN_NODES
++        root = self.bdd.true
++        for clause in clauses:
++            root = root & self.bdd.add_expr(clause)
++            if root == self.bdd.false:
++                break  # The model is void: further clauses cannot change the result
++            if reorder and len(self.bdd) >= threshold:
++                _reorder(self.bdd)
++                threshold = max(REORDER_MIN_NODES, int(REORDER_GROWTH * len(self.bdd)))
++        self.root = root
++        # Operations rely on vars_order[i] being the variable at level i.
++        self.vars_order = sorted(variables, key=self.bdd.level_of_var)
++
+     def get_expression(self) -> str:
+         """ Converts the BDD to a readable Boolean expression string."""
+         return self.bdd.to_expr(self.root)
+@@ -55,7 +159,19 @@ class BDDModel(VariabilityModel):
+ 
+     def count_solutions(self) -> int:
+         """Count the number of valid configurations (SAT)."""
+-        return self.bdd.count(self.root, len(self.vars_order))  # count(node, n_vars)
++        return self.count_models(self.root, len(self.vars_order))
++
++    def count_models(self, node: Any, nvars: int) -> int:
++        """Exact number of assignments of `nvars` variables (a superset of the support of
++        `node`) that satisfy `node`.
++
++        dd's pure-Python engine counts with Python integers; the CUDD engine counts with
++        floating point, which is approximate beyond 2**53 and overflows beyond ~1e308, so for
++        CUDD the count is computed here with integers.
++        """
++        if DD_BACKEND != "cudd":
++            return int(self.bdd.count(node, nvars))
++        return exact_count(self.bdd, node, nvars)
+ 
+     def dump_structure(self) -> None:
+         """Prints the structure of the BDD for debugging purposes."""
+@@ -102,6 +218,7 @@ class BDDModel(VariabilityModel):
+     def load_bdd(path: str, vars: Optional[list[str]] = None) -> 'BDDModel':
+         bdd_model = BDDModel()
+         if vars is not None:
++            ensure_recursion_limit(len(vars))
+             for var in vars:
+                 bdd_model.bdd.declare(var)
+         roots = bdd_model.bdd.load(path)
+@@ -112,6 +229,7 @@ class BDDModel(VariabilityModel):
+         else:
+             bdd_model.root = roots
+         all_vars = list(bdd_model.bdd.vars)
++        ensure_recursion_limit(len(all_vars))
+         sorted_vars = sorted(all_vars, key=bdd_model.bdd.level_of_var)
+         bdd_model.vars_order = sorted_vars
+         bdd_model.vars_features = {var: var for var in bdd_model.vars_order}
+diff --git a/flamapy/metamodels/bdd_metamodel/models/utils/pl_model.py b/flamapy/metamodels/bdd_metamodel/models/utils/pl_model.py
+index 50b2cea..123aa6f 100644
+--- a/flamapy/metamodels/bdd_metamodel/models/utils/pl_model.py
++++ b/flamapy/metamodels/bdd_metamodel/models/utils/pl_model.py
+@@ -1,11 +1,31 @@
+ import itertools
++from dataclasses import dataclass
+ 
+ from flamapy.core.models.ast import ASTOperation
+ from flamapy.metamodels.fm_metamodel.models import FeatureModel, Relation, Constraint
+ 
+ 
++@dataclass(frozen=True)
++class PLClause:
++    """One conjunct of the propositional formula of a feature model.
++
++    `kind` says where the clause comes from ('root', 'mandatory', 'optional', 'or',
++    'alternative', 'mutex', 'cardinality' or 'constraint'), `formula` is the clause in the
++    model's logic connectives, and `support` lists the variables the clause mentions, in
++    feature-tree order.
++    """
++    kind: str
++    formula: str
++    support: tuple[str, ...]
++
++
+ class PLModel():
+-    """A model representing a Prepositional Logical Formula (PL)."""
++    """A model representing a Prepositional Logical Formula (PL).
++
++    Besides the whole formula (the conjunction of all clauses), the model keeps the clauses
++    one by one (`clauses`) and the variables in feature-tree pre-order (`variables`), so a
++    BDD can be built clause by clause with a deterministic variable order.
++    """
+ 
+     LOGIC_CONNECTIVES = {
+         "NOT": "!",
+@@ -17,29 +37,71 @@ class PLModel():
+ 
+     def __init__(self, logic_connectives: dict[str, str] = LOGIC_CONNECTIVES) -> None:
+         self.formula: str = ""
+-        self.variables: set[str] = set()
++        self.variables: list[str] = []
++        self.clauses: list[PLClause] = []
+         self.logic_connectives: dict[str, str] = logic_connectives
+ 
+     def build_from_feature_model(self, fm_model: FeatureModel) -> str:
+         """Builds a PL formula from a feature model."""
+-        self.variables = {feature.name for feature in fm_model.get_features()}
+-        self.formula = self._traverse_feature_tree(fm_model)
++        self.variables = self._tree_preorder(fm_model)
++        self.clauses = self._get_clauses(fm_model)
++        self.formula = f" {self.logic_connectives['AND']} ".join(
++            f"({clause.formula})" for clause in self.clauses)
+         return self.formula
+ 
+-    def _traverse_feature_tree(self, feature_model: FeatureModel) -> str:
+-        """Traverse the feature tree from the root and return the propositional formula."""
++    @staticmethod
++    def _tree_preorder(feature_model: FeatureModel) -> list[str]:
++        """Feature names in depth-first pre-order of the feature tree.
++
++        A feature is followed by its whole subtree, so the variables of each group sit next
++        to their parent, which is usually a good static order for a BDD.
++        """
++        if feature_model is None or feature_model.root is None:
++            return []
++        order: list[str] = []
++        seen: set[str] = set()
++        stack = [feature_model.root]
++        while stack:
++            feature = stack.pop()
++            if feature.name in seen:
++                continue
++            seen.add(feature.name)
++            order.append(feature.name)
++            children = [child for relation in feature.get_relations()
++                        for child in relation.children]
++            stack.extend(reversed(children))
++        return order
++
++    def _get_clauses(self, feature_model: FeatureModel) -> list[PLClause]:
++        """Traverse the feature tree from the root and return the clauses of the formula."""
+         if feature_model is None or feature_model.root is None:
+-            return ""
++            return []
++        position = {name: index for index, name in enumerate(self.variables)}
++
++        def support(names: list[str]) -> tuple[str, ...]:
++            return tuple(sorted(set(names), key=lambda name: position.get(name, len(position))))
++
+         # The root is always present
+-        root_feature = feature_model.root
+-        formula = [root_feature.name]
++        root_name = feature_model.root.name
++        clauses = [PLClause("root", root_name, (root_name,))]
+         for feature in feature_model.get_features():
+             for relation in feature.get_relations():
+-                formula.append(self._get_relation_formula(relation))
++                formula = self._get_relation_formula(relation)
++                if formula:
++                    names = [relation.parent.name] + [child.name for child in relation.children]
++                    clauses.append(PLClause(self._get_relation_kind(relation), formula,
++                                            support(names)))
+         for constraint in feature_model.get_logical_constraints():
+-            formula.append(self._get_constraint_formula(constraint))
+-        propositional_formula = f" {self.logic_connectives['AND']} ".join(f"({f})" for f in formula)
+-        return propositional_formula
++            clauses.append(PLClause("constraint", self._get_constraint_formula(constraint),
++                                    support(constraint.get_features())))
++        return clauses
++
++    @staticmethod
++    def _get_relation_kind(relation: Relation) -> str:
++        kinds = (("mandatory", relation.is_mandatory), ("optional", relation.is_optional),
++                 ("or", relation.is_or), ("alternative", relation.is_alternative),
++                 ("mutex", relation.is_mutex), ("cardinality", relation.is_cardinal))
++        return next((kind for kind, check in kinds if check()), "relation")
+ 
+     def _get_relation_formula(self, relation: Relation) -> str:
+         result = ""
+@@ -77,12 +139,12 @@ class PLModel():
+     def _get_alternative_formula(self, relation: Relation) -> str:
+         formula = []
+         parent = relation.parent.name
+-        children = {child.name for child in relation.children}
++        children = list(dict.fromkeys(child.name for child in relation.children))
+         equiv_str = self.logic_connectives['EQUIVALENCE']
+         and_str = self.logic_connectives['AND']
+         not_str = self.logic_connectives['NOT']
+         for child in children:
+-            children_negatives = children - {child}
++            children_negatives = [ch for ch in children if ch != child]
+             neg_children = f" {and_str} ".join(not_str + ch for ch in children_negatives)
+             formula.append(f"{child} {equiv_str} ({neg_children} {and_str} {parent})")
+         return f" {and_str} ".join(f"({f})" for f in formula)
+@@ -93,11 +155,11 @@ class PLModel():
+         not_str = self.logic_connectives['NOT']
+         or_str = self.logic_connectives['OR']
+         parent = relation.parent.name
+-        children = {child.name for child in relation.children}
++        children = list(dict.fromkeys(child.name for child in relation.children))
+ 
+         one_child_formula = []
+         for child in children:
+-            other_children_or = f" {or_str} ".join(c for c in children - {child})
++            other_children_or = f" {or_str} ".join(c for c in children if c != child)
+             one_child_formula.append(f"({not_str} {child} {equiv_str} ({other_children_or}))")
+         one_child_str = f" {and_str} ".join(f for f in one_child_formula)
+         no_child_str = f" {and_str} ".join(f"{not_str} {c}" for c in children)
+diff --git a/flamapy/metamodels/bdd_metamodel/operations/bdd_configurations_number.py b/flamapy/metamodels/bdd_metamodel/operations/bdd_configurations_number.py
+index 09cbbf3..091f734 100644
+--- a/flamapy/metamodels/bdd_metamodel/operations/bdd_configurations_number.py
++++ b/flamapy/metamodels/bdd_metamodel/operations/bdd_configurations_number.py
+@@ -48,4 +48,4 @@ def configurations_number(
+                     values[variable] = False
+         u_func = bdd_model.bdd.let(values, bdd_model.root)
+         n_vars = len(bdd_model.vars_order) - len(values)
+-    return int(bdd_model.bdd.count(u_func, nvars=n_vars))
++    return bdd_model.count_models(u_func, n_vars)
+diff --git a/flamapy/metamodels/bdd_metamodel/operations/bdd_feature_inclusion_probability.py b/flamapy/metamodels/bdd_metamodel/operations/bdd_feature_inclusion_probability.py
+index f716816..9399620 100644
+--- a/flamapy/metamodels/bdd_metamodel/operations/bdd_feature_inclusion_probability.py
++++ b/flamapy/metamodels/bdd_metamodel/operations/bdd_feature_inclusion_probability.py
+@@ -65,8 +65,10 @@ class FeatureInclusionEngine:
+         self.n_rem = len(self.rem_vars)
+         self.var_to_idx = {var: i for i, var in enumerate(self.rem_vars)}
+ 
+-        # Total solutions in the restricted space
+-        self.total_sat = bdd_model.bdd.count(target_root, self.n_rem)
++        # Total solutions in the restricted space, computed exactly in run(): every count is
++        # a Python int, as the counts of large models do not fit in a float (and the CUDD
++        # engine's count() returns a float).
++        self.total_sat = 0
+ 
+         # Counting stores
+         self.s_count: dict[Any, int] = {}  # Solutions in sub-BDDs
+@@ -82,6 +84,7 @@ class FeatureInclusionEngine:
+ 
+         # Bottom-Up Step: Counting local solutions
+         self._compute_s_counts(internal_nodes)
++        self.total_sat = self._get_branch_sol(self.target_root, -1)
+ 
+         # Top-Down Step: Counting paths with parity
+         self._compute_path_counts(internal_nodes)
+@@ -129,8 +132,8 @@ class FeatureInclusionEngine:
+ 
+     def _compute_path_counts(self, nodes: list[Any]) -> None:
+         """Bottom-Up step to fill s_count."""
+-        self.w_plus = dict.fromkeys(nodes, 0.0)
+-        self.w_minus = dict.fromkeys(nodes, 0.0)
++        self.w_plus: dict[Any, int] = dict.fromkeys(nodes, 0)
++        self.w_minus: dict[Any, int] = dict.fromkeys(nodes, 0)
+ 
+         actual_root = ~self.target_root if self.target_root.negated else self.target_root
+         root_idx = self.var_to_idx.get(actual_root.var, self.n_rem)
+@@ -186,11 +189,13 @@ class FeatureInclusionEngine:
+             if var in self.assignment:
+                 final_fip[feat] = 1.0 if self.assignment[var] else 0.0
+             else:
+-                # La "Fórmula Mágica"
++                # Solutions with var = 1: those through a node of var taking its high branch,
++                # plus half of those that skip var. Exact integers, one final division.
+                 s_high = self.sol_node_high.get(var, 0)
+                 s_total = self.sol_node_total.get(var, 0)
+-                count_v1 = s_high + 0.5 * (self.total_sat - s_total)
+-                final_fip[feat] = float(count_v1) / self.total_sat if self.total_sat > 0 else 0.0
++                count_v1_twice = 2 * s_high + (self.total_sat - s_total)
++                final_fip[feat] = (count_v1_twice / (2 * self.total_sat)
++                                   if self.total_sat > 0 else 0.0)
+         return final_fip
+ 
+ 
+diff --git a/flamapy/metamodels/bdd_metamodel/operations/bdd_sampling.py b/flamapy/metamodels/bdd_metamodel/operations/bdd_sampling.py
+index 38ce412..d69aa2e 100644
+--- a/flamapy/metamodels/bdd_metamodel/operations/bdd_sampling.py
++++ b/flamapy/metamodels/bdd_metamodel/operations/bdd_sampling.py
+@@ -85,7 +85,7 @@ def get_random_solutions(bdd_model: BDDModel,
+         return []
+ 
+     remaining_vars = [v for v in bdd_model.vars_order if v not in assignment]
+-    total_sat = bdd_model.bdd.count(target_root, len(remaining_vars))
++    total_sat = bdd_model.count_models(target_root, len(remaining_vars))
+ 
+     if not with_replacement:
+         n_samples = min(n_samples, total_sat)
+diff --git a/flamapy/metamodels/bdd_metamodel/operations/bdd_unique_features.py b/flamapy/metamodels/bdd_metamodel/operations/bdd_unique_features.py
+index 275841d..93cb40c 100644
+--- a/flamapy/metamodels/bdd_metamodel/operations/bdd_unique_features.py
++++ b/flamapy/metamodels/bdd_metamodel/operations/bdd_unique_features.py
+@@ -43,7 +43,7 @@ def unique_features(bdd_model: BDDModel, config: Optional[Configuration] = None)
+             values = {variable: True}
+             u_func = bdd_model.bdd.let(values, bdd_model.root)
+             n_vars = len(bdd_model.vars_order) - len(values)
+-            n_configs = bdd_model.bdd.count(u_func, nvars=n_vars)
++            n_configs = bdd_model.count_models(u_func, n_vars)
+             if n_configs == 1:
+                 unique_features_list.append(feature)
+     else:
+@@ -60,7 +60,7 @@ def unique_features(bdd_model: BDDModel, config: Optional[Configuration] = None)
+             values[variable] = True
+             u_func = bdd_model.bdd.let(values, bdd_model.root)
+             n_vars = len(bdd_model.vars_order) - len(values)
+-            n_configs = bdd_model.bdd.count(u_func, nvars=n_vars)
++            n_configs = bdd_model.count_models(u_func, n_vars)
+             if n_configs == 1:
+                 unique_features_list.append(feature)
+             if feature_selected is None:
+diff --git a/flamapy/metamodels/bdd_metamodel/transformations/dddmp_reader.py b/flamapy/metamodels/bdd_metamodel/transformations/dddmp_reader.py
+index 84229c6..4c28a5f 100644
+--- a/flamapy/metamodels/bdd_metamodel/transformations/dddmp_reader.py
++++ b/flamapy/metamodels/bdd_metamodel/transformations/dddmp_reader.py
+@@ -1,11 +1,25 @@
+ import tempfile
+ import pathlib
++from typing import Any, Optional
+ 
++from flamapy.core.exceptions import FlamaException
+ from flamapy.core.transformations import TextToModel
+ from flamapy.metamodels.bdd_metamodel.models import BDDModel
++from flamapy.metamodels.bdd_metamodel.models.bdd_model import (
++    DD_BACKEND,
++    ensure_recursion_limit,
++)
+ 
+ 
+ class DDDMPReader(TextToModel):
++    """Read a BDD dumped in the text DDDMP format (CUDD's dddmp library).
++
++    With dd built against CUDD the file is loaded by CUDD itself. With the pure-Python dd
++    engine the file is parsed here and the BDD is rebuilt node by node, so DDDMP files (e.g.
++    produced by CUDD-based tools such as Logic2BDD) can be read on every platform.
++    Both DDDMP 2.0 and 3.0 (which adds a `.varnames` header line) are accepted.
++    """
++
+     @staticmethod
+     def get_source_extension() -> str:
+         return "dddmp"
+@@ -14,11 +28,15 @@ class DDDMPReader(TextToModel):
+         self.path: str = path
+ 
+     def transform(self) -> BDDModel:
++        if DD_BACKEND != "cudd":
++            return load_dddmp(self.path)
+         vars = get_vars_from_dddmp(self.path)
+         path = dddmp_v3_to_v2(self.path)
+-        bdd_model = BDDModel.load_bdd(path, vars)
+-        if path != self.path:
+-            pathlib.Path(path).unlink()  # Remove temporary file
++        try:
++            bdd_model = BDDModel.load_bdd(path, vars)
++        finally:
++            if path != self.path:
++                pathlib.Path(path).unlink()  # Remove temporary file
+         return bdd_model
+ 
+ 
+@@ -30,28 +48,23 @@ def dddmp_v3_to_v2(filepath: str) -> str:
+     """
+     with open(filepath, "r", encoding="utf8") as file:
+         lines = file.readlines()
+-        # Change version from 3.0 to 2.0
+-        index_line = next(
+-            ((index, line) for index, line in enumerate(lines) if ".ver DDDMP-3.0" in line), None
+-        )
+-        if index_line is None:
+-            return filepath  # No conversion needed
+-        index, line = index_line
+-        lines[index] = line.replace("3.0", "2.0")
+-
+-        # Add '.varnames' field
+-        index, line = next(
+-            (index, line) for index, line in enumerate(lines) if ".varnames" in line
+-        )
+-        lines.pop(index)
++    # Change version from 3.0 to 2.0
++    index_line = next(
++        ((index, line) for index, line in enumerate(lines) if ".ver DDDMP-3.0" in line), None
++    )
++    if index_line is None:
++        return filepath  # No conversion needed
++    index, line = index_line
++    lines[index] = line.replace("3.0", "2.0")
++    # Remove the '.varnames' field (DDDMP 3.0 only), if present
++    lines = [line for line in lines if not line.startswith(".varnames")]
+ 
+     with tempfile.NamedTemporaryFile(mode="w",
+                                      suffix='.dddmp',
+                                      encoding="utf8",
+                                      delete=False) as temp_file:
+         temp_file.writelines(lines)
+-        temp_file_path = temp_file.name
+-        return temp_file_path
++        return temp_file.name
+ 
+ 
+ def get_vars_from_dddmp(filepath: str) -> list[str]:
+@@ -63,3 +76,113 @@ def get_vars_from_dddmp(filepath: str) -> list[str]:
+             vars = var_line.split()[1:]
+             return vars
+     return []
++
++
++def _parse_header(lines: list[str]) -> tuple[dict[str, list[str]], int]:
++    """Return the header fields ('.key' -> values) and the index of the first node line."""
++    header: dict[str, list[str]] = {}
++    for index, line in enumerate(lines):
++        fields = line.split()
++        if not fields:
++            continue
++        if fields[0] == ".nodes":
++            return header, index + 1
++        if fields[0].startswith("."):
++            header[fields[0]] = fields[1:]
++    raise FlamaException("Invalid DDDMP file: missing '.nodes' section.")
++
++
++def _variable_levels(header: dict[str, list[str]]) -> list[str]:
++    """All variable names, top level first."""
++    if ".orderedvarnames" in header:
++        return header[".orderedvarnames"]
++    support = header.get(".suppvarnames")
++    permids = header.get(".permids")
++    if support is None or permids is None:
++        raise FlamaException("Invalid DDDMP file: variable names are missing.")
++    by_level = sorted(zip((int(p) for p in permids), support))
++    return [name for _, name in by_level]
++
++
++# Values of the DDDMP '.varinfo' header: what the 'info' field of a node line holds.
++VARINFO_IDS = 0
++VARINFO_PERMIDS = 1
++VARINFO_NAMES = 3
++
++
++def _info_to_name(header: dict[str, list[str]]) -> Optional[dict[str, str]]:
++    """Map the 'info' field of the node lines to the file's variable names (None: the field
++    is the name)."""
++    varinfo = int(header.get(".varinfo", [str(VARINFO_NAMES)])[0])
++    support = header.get(".suppvarnames", [])
++    if varinfo == VARINFO_IDS:
++        return dict(zip(header.get(".ids", []), support))
++    if varinfo == VARINFO_PERMIDS:
++        return dict(zip(header.get(".permids", []), support))
++    if varinfo == VARINFO_NAMES:
++        return None
++    raise FlamaException(f"DDDMP files with '.varinfo {varinfo}' are not supported.")
++
++
++def load_dddmp(filepath: str, names: Optional[dict[str, str]] = None) -> BDDModel:
++    """Load a text DDDMP file into a new BDDModel, with any dd engine (see load_dddmp_text)."""
++    with open(filepath, "r", encoding="utf8") as file:
++        return load_dddmp_text(file.read(), names)
++
++
++def load_dddmp_text(text: str, names: Optional[dict[str, str]] = None) -> BDDModel:
++    """Load a BDD in text DDDMP format into a new BDDModel, with any dd engine.
++
++    Node lines read `id info level then else`, children before parents; only `else` edges
++    and roots can be complemented (negative ids). Variables are declared in the order of
++    `.orderedvarnames` so that the BDD keeps the levels of the file. `names` renames the
++    variables of the file (file name -> variable name).
++    """
++    lines = text.splitlines()
++    header, first_node = _parse_header(lines)
++    if header.get(".mode", ["A"])[0] != "A":
++        raise FlamaException("Only text DDDMP files (.mode A) are supported.")
++    file_variables = _variable_levels(header)
++    rename = names or {}
++    variables = [rename.get(var, var) for var in file_variables]
++    info_names = _info_to_name(header)
++    if info_names is None:
++        info_names = {var: rename.get(var, var) for var in file_variables}
++    else:
++        info_names = {info: rename.get(var, var) for info, var in info_names.items()}
++
++    bdd_model = BDDModel()
++    bdd = bdd_model.bdd
++    ensure_recursion_limit(len(variables))
++    bdd.configure(reordering=False)
++    for var in variables:
++        bdd.declare(var)
++
++    nodes: dict[int, Any] = {}
++    for line in lines[first_node:]:
++        fields = line.split()
++        if not fields:
++            continue
++        if fields[0] == ".end":
++            break
++        node_id, info, then_id, else_id = int(fields[0]), fields[1], int(fields[3]), \
++            int(fields[4])
++        if info == "T":
++            nodes[node_id] = bdd.true
++            continue
++        name = info_names[info]
++        high = nodes[then_id]
++        low = nodes[abs(else_id)]
++        if else_id < 0:
++            low = ~low
++        nodes[node_id] = bdd.ite(bdd.var(name), high, low)
++
++    root_ids = [int(root) for root in header.get(".rootids", [])]
++    if not root_ids:
++        raise FlamaException("Invalid DDDMP file: no root.")
++    root = nodes[abs(root_ids[0])]
++    bdd_model.root = ~root if root_ids[0] < 0 else root
++    bdd_model.vars_order = sorted(variables, key=bdd.level_of_var)
++    bdd_model.vars_features = {var: var for var in bdd_model.vars_order}
++    bdd_model.features_vars = {var: var for var in bdd_model.vars_order}
++    return bdd_model
+diff --git a/flamapy/metamodels/bdd_metamodel/transformations/fm_to_bdd.py b/flamapy/metamodels/bdd_metamodel/transformations/fm_to_bdd.py
+index 5e2375e..9c551e9 100644
+--- a/flamapy/metamodels/bdd_metamodel/transformations/fm_to_bdd.py
++++ b/flamapy/metamodels/bdd_metamodel/transformations/fm_to_bdd.py
+@@ -1,3 +1,7 @@
++import importlib
++import logging
++import os
++from types import ModuleType
+ from typing import Any, Optional, cast
+ 
+ from flamapy.core.models import VariabilityModel
+@@ -5,19 +9,72 @@ from flamapy.core.transformations import CacheableModelToModel
+ from flamapy.metamodels.fm_metamodel.models import FeatureModel
+ from flamapy.metamodels.fm_metamodel.transformations import FMSecureFeaturesNames
+ from flamapy.metamodels.bdd_metamodel.models import BDDModel
+-from flamapy.metamodels.bdd_metamodel.models.bdd_model import BDD
++from flamapy.metamodels.bdd_metamodel.models.bdd_model import DD_BACKEND
+ from flamapy.metamodels.bdd_metamodel.models.utils import PLModel
++from flamapy.metamodels.bdd_metamodel.models.utils.ordering import (
++    CLAUSE_ORDERS,
++    VARIABLE_ORDERS,
++    clause_order,
++    variable_order,
++)
+ 
+ 
+-# The dd package ships two engines: 'cudd' (C extension, only when dd is built against
+-# CUDD) and the pure-Python 'autoref' that a plain `pip install dd` provides. Only CUDD can
+-# write DDDMP, so cached artifacts use DDDMP with CUDD and dd's JSON format otherwise.
+-DD_BACKEND = BDD.__module__.rsplit('.', 1)[-1]
++# Only CUDD can write DDDMP, so cached artifacts use DDDMP with the 'cudd' dd engine and dd's
++# JSON format with the pure-Python 'autoref' engine (see DD_BACKEND).
++__all__ = ["DD_BACKEND", "FmToBDD", "attach_feature_mapping"]
++
++logger = logging.getLogger(__name__)
++
++BUILDERS = ("auto", "native", "python")
++BUILD_MODES = ("incremental", "monolithic")
++DEFAULT_BUILD = "incremental"
++DEFAULT_VAR_ORDER = "tree"
++DEFAULT_CLAUSE_ORDER = "minspan"
++
++
++def _native_module() -> Optional[ModuleType]:
++    """flamapy_cudd (Logic2BDD on CUDD, `pip install flamapy-bdd[fast]`), if installed."""
++    try:
++        return importlib.import_module("flamapy_cudd")
++    except ImportError:
++        return None
++
++
++def _env_choice(name: str, default: str, choices: tuple[str, ...]) -> str:
++    value = os.environ.get(name, default).strip().lower()
++    if value not in choices:
++        raise ValueError(f"{name}={value!r} is not valid. Use one of {choices}.")
++    return value
++
++
++def _env_reorder() -> Optional[bool]:
++    value = os.environ.get("FLAMAPY_BDD_REORDER", "auto").strip().lower()
++    if value in ("auto", ""):
++        return None
++    if value in ("1", "true", "yes", "on"):
++        return True
++    if value in ("0", "false", "no", "off"):
++        return False
++    raise ValueError(f"FLAMAPY_BDD_REORDER={value!r} is not valid. Use auto, 1 or 0.")
+ 
+ 
+ class FmToBDD(CacheableModelToModel):
+     """Transforms a Feature Model into a BDD Model.
+ 
++    With the optional native package flamapy-cudd installed (`pip install flamapy-bdd[fast]`)
++    the BDD is built by Logic2BDD on CUDD (`builder="native"`; `"auto"`, the default, uses it
++    whenever it is installed) and loaded into the dd engine in use; it handles much larger
++    models. Otherwise (`builder="python"`) it is built with dd as follows.
++
++    By default the BDD is built clause by clause (`build="incremental"`): the variables are
++    declared in feature-tree order (`var_order`), the clauses are conjoined following a
++    schedule (`clause_order`), and with dd built against CUDD the variables are reordered
++    dynamically while building (`reorder`). `build="monolithic"` parses the whole formula at
++    once, as earlier versions did. Each option can also be set with the environment variables
++    FLAMAPY_BDD_BUILDER, FLAMAPY_BDD_BUILD, FLAMAPY_BDD_VAR_ORDER, FLAMAPY_BDD_CLAUSE_ORDER and
++    FLAMAPY_BDD_REORDER (auto, 1 or 0); explicit arguments take precedence. See
++    `models/utils/ordering.py`. `var_order` is also the initial order of the native builder.
++
+     BDD compilation is the expensive step, so the transformation is cacheable: the compiled
+     BDD round-trips through DDDMP (dd built with CUDD) or dd's JSON format (the pure-Python
+     engine), opt-in via FLAMAPY_CACHE=1, and only the cheap feature-name mapping is
+@@ -27,7 +84,8 @@ class FmToBDD(CacheableModelToModel):
+     artifact_suffix = "dddmp" if DD_BACKEND == "cudd" else "json"
+     # 2: feature-name mapping fixed for names that sanitize alike (FMSecureFeaturesNames);
+     # artifacts compiled before that may hold merged variables and must not be reused.
+-    artifact_format_version = 2
++    # 3: the build options (variable order, clause schedule, reordering) are part of the key.
++    artifact_format_version = 3
+ 
+     @staticmethod
+     def get_source_extension() -> str:
+@@ -37,13 +95,47 @@ class FmToBDD(CacheableModelToModel):
+     def get_destination_extension() -> str:
+         return "bdd"
+ 
+-    def __init__(self, source_model: FeatureModel) -> None:
++    def __init__(self,  # noqa: PLR0913  (build options, keyword-only)
++                 source_model: FeatureModel,
++                 *,
++                 build: Optional[str] = None,
++                 var_order: Optional[str] = None,
++                 clause_order: Optional[str] = None,  # pylint: disable=redefined-outer-name
++                 reorder: Optional[bool] = None,
++                 builder: Optional[str] = None) -> None:
+         self.source_model = source_model
+         self.destination_model: Optional[BDDModel] = None
++        builder = builder or _env_choice("FLAMAPY_BDD_BUILDER", "auto", BUILDERS)
++        if builder not in BUILDERS:
++            raise ValueError(f"Unknown builder '{builder}'. Use one of {BUILDERS}.")
++        self._native = _native_module() if builder in ("auto", "native") else None
++        if builder == "native" and self._native is None:
++            raise ValueError("builder='native' needs the flamapy-cudd package "
++                             "(pip install flamapy-bdd[fast]).")
++        self._fallback = builder == "auto"
++        self.builder = "native" if self._native is not None else "python"
++        self.build = build or _env_choice("FLAMAPY_BDD_BUILD", DEFAULT_BUILD, BUILD_MODES)
++        self.var_order = var_order or _env_choice("FLAMAPY_BDD_VAR_ORDER", DEFAULT_VAR_ORDER,
++                                                  VARIABLE_ORDERS)
++        self.clause_order = clause_order or _env_choice("FLAMAPY_BDD_CLAUSE_ORDER",
++                                                        DEFAULT_CLAUSE_ORDER, CLAUSE_ORDERS)
++        if self.build not in BUILD_MODES:
++            raise ValueError(f"Unknown build mode '{self.build}'. Use one of {BUILD_MODES}.")
++        if reorder is None:
++            reorder = _env_reorder()
++        # Dynamic reordering is cheap in CUDD but slow in the pure-Python engine.
++        self.reorder: bool = (DD_BACKEND == "cudd") if reorder is None else reorder
+ 
+     def cache_options(self) -> dict[str, Any]:
+-        # Artifacts written by one dd engine are never loaded by the other.
+-        return {"dd_backend": DD_BACKEND}
++        # Artifacts written by one dd engine are never loaded by the other, and the build
++        # options change the variable order stored in the artifact.
++        if self._native is not None:
++            return {"dd_backend": DD_BACKEND, "builder": "native",
++                    "native_version": getattr(self._native, "__version__", "unknown"),
++                    "var_order": self.var_order}
++        return {"dd_backend": DD_BACKEND, "builder": "python", "build": self.build,
++                "var_order": self.var_order, "clause_order": self.clause_order,
++                "reorder": self.reorder}
+ 
+     def dump_artifact(self, model: VariabilityModel, path: str) -> None:
+         bdd_model = cast(BDDModel, model)
+@@ -64,26 +156,74 @@ class FmToBDD(CacheableModelToModel):
+                 DDDMPReader,
+             )
+             model = DDDMPReader(path).transform()
+-        fm_secure_names_op = FMSecureFeaturesNames(cast(FeatureModel, source_model))
+-        secured_model = fm_secure_names_op.transform()
+-        model.features_vars = fm_secure_names_op.mapping_names
+-        model.vars_features = {v: f for f, v in model.features_vars.items()}
+-        model.original_model = secured_model
++        attach_feature_mapping(model, cast(FeatureModel, source_model))
+         return model
+ 
+     def transform(self) -> BDDModel:
+         fm_secure_names_op = FMSecureFeaturesNames(self.source_model)
+-        self.source_model = fm_secure_names_op.transform()
++        secured_model = fm_secure_names_op.transform()
+ 
+         pl_model = PLModel()
+-        formula = pl_model.build_from_feature_model(self.source_model)
+-        self.destination_model = BDDModel()
+-        self.destination_model.build_bdd(formula, list(pl_model.variables))
+-
+-        self.destination_model.features_vars = fm_secure_names_op.mapping_names
+-        self.destination_model.vars_features = {
+-            v: f for f, v in self.destination_model.features_vars.items()
+-        }
+-        # Attached the original model for operations that may need it
+-        self.destination_model.original_model = self.source_model
++        formula = pl_model.build_from_feature_model(secured_model)
++        model_order = [feature.name for feature in secured_model.get_features()]
++        order = variable_order(pl_model.variables, pl_model.clauses, self.var_order,
++                               model_order)
++        self.destination_model = None
++        if self._native is not None:
++            try:
++                self.destination_model = self._build_native(secured_model, order)
++            except ValueError as error:  # Logic2BDDError is a ValueError
++                if not self._fallback:
++                    raise
++                logger.warning("Native BDD build failed (%s); building with dd.", error)
++                self.destination_model = None
++        if self.destination_model is None:
++            self.destination_model = self._build_python(pl_model, formula, order)
++        _set_feature_mapping(self.destination_model, fm_secure_names_op, secured_model)
++        self.source_model = secured_model
+         return self.destination_model
++
++    def _build_native(self, secured_model: FeatureModel, order: list[str]) -> BDDModel:
++        # Local imports: only needed with the native builder.
++        from flamapy.metamodels.bdd_metamodel.models.utils.logic2bdd_writer import (  # noqa: PLC0415  pylint: disable=import-outside-toplevel
++            feature_model_to_logic2bdd,
++        )
++        from flamapy.metamodels.bdd_metamodel.transformations.dddmp_reader import (  # noqa: PLC0415  pylint: disable=import-outside-toplevel,cyclic-import
++            load_dddmp_text,
++        )
++        native = cast(ModuleType, self._native)
++        l2b = feature_model_to_logic2bdd(secured_model, order)
++        names = {var: name for name, var in l2b.names.items()}
++        text = native.compile_bdd([names[var] for var in order], l2b.expressions)
++        return load_dddmp_text(text, l2b.names)
++
++    def _build_python(self, pl_model: PLModel, formula: str, order: list[str]) -> BDDModel:
++        model = BDDModel()
++        if self.build == "monolithic":
++            model.build_bdd(formula, order)
++        else:
++            schedule = clause_order(pl_model.clauses, order, self.clause_order)
++            model.build_bdd_incremental(
++                (clause.formula for clause in schedule), order, reorder=self.reorder)
++        return model
++
++
++def attach_feature_mapping(model: BDDModel, source_model: FeatureModel) -> None:
++    """Attach to `model` the feature <-> variable mapping of `source_model`.
++
++    The variable names of a compiled BDD are the sanitized feature names
++    (FMSecureFeaturesNames), so the mapping is recomputed from the feature model rather than
++    trusted from a stored artifact.
++    """
++    fm_secure_names_op = FMSecureFeaturesNames(source_model)
++    secured_model = fm_secure_names_op.transform()
++    _set_feature_mapping(model, fm_secure_names_op, secured_model)
++
++
++def _set_feature_mapping(model: BDDModel,
++                         fm_secure_names_op: FMSecureFeaturesNames,
++                         secured_model: FeatureModel) -> None:
++    model.features_vars = fm_secure_names_op.mapping_names
++    model.vars_features = {v: f for f, v in model.features_vars.items()}
++    # Attach the (sanitized) feature model for operations that may need it.
++    model.original_model = secured_model
+diff --git a/pyproject.toml b/pyproject.toml
+index e877158..0392ac7 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -25,6 +25,10 @@ dev = [
+     "mypy",
+     "coverage",
+ ]
++# Native BDD construction (Logic2BDD on CUDD); FmToBDD uses it automatically.
++fast = [
++    "flamapy-cudd~=0.1",
++]
+ 
+ [project.entry-points."flamapy.plugins"]
+ bdd = "flamapy.metamodels.bdd_metamodel"
+diff --git a/tests/test_bdd_metamodel.py b/tests/test_bdd_metamodel.py
+index b162ad1..8f92160 100644
+--- a/tests/test_bdd_metamodel.py
++++ b/tests/test_bdd_metamodel.py
+@@ -711,3 +711,21 @@ def test_variability_without_variant_features(tmp_path, uvl: str, expected_total
+     variability_op = BDDVariability().execute(bdd_model)
+     assert round(variability_op.total_variability(), PRECISION) == round(expected_total, PRECISION)
+     assert variability_op.partial_variability() == 0.0
++
++
++@pytest.mark.parametrize("builder", ["python", "auto"])
++def test_probabilities_beyond_float_range(tmp_path, builder):
++    # 1100 independent optional features and a mandatory one: 2**1100 configurations, beyond
++    # what a float can hold. Probabilities, core and dead features must still be exact.
++    lines = ["features", "    R", "        mandatory", "            M", "        optional"]
++    lines += [f"            F{i}" for i in range(1100)]
++    path = tmp_path / "wide.uvl"
++    path.write_text("\n".join(lines) + "\n")
++    feature_model = UVLReader(str(path)).transform()
++    bdd_model = FmToBDD(feature_model, builder=builder).transform()
++    assert BDDConfigurationsNumber().execute(bdd_model).get_result() == 2 ** 1100
++    probabilities = BDDFeatureInclusionProbability().execute(bdd_model).get_result()
++    assert probabilities["R"] == 1.0 and probabilities["M"] == 1.0
++    assert all(probabilities[f"F{i}"] == 0.5 for i in range(1100))
++    assert sorted(BDDCoreFeatures().execute(bdd_model).get_result()) == ["M", "R"]
++    assert BDDDeadFeatures().execute(bdd_model).get_result() == []

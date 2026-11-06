@@ -1,0 +1,41 @@
+{
+  "name": "rq2_bdd_opt_nofast",
+  "description": "RQ2 main, flamapy-bdd only, BDD optimizations WITHOUT the optional fast package (no flamapy-cudd: FmToBDD falls back to builder=python). Same code snapshot, models, ops, reps, timeout and CPUs as rq2_bdd_opt.",
+  "tools": [
+    "flamapy-bdd"
+  ],
+  "ops": [
+    "Satisfiable",
+    "CoreFeatures",
+    "DeadFeatures",
+    "FalseOptionalFeatures",
+    "ConfigurationsNumber"
+  ],
+  "reps": 5,
+  "timeout_s": 300,
+  "workers": 6,
+  "cpus": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "java_xmx": "8g",
+  "py_mem_limit_gb": 8,
+  "python": "/home/jagalindo/code/bdd_opt/venv_nofast/bin/python",
+  "seed": 2026,
+  "models": {
+    "manifest": "prepared/manifest.csv",
+    "include_duplicates": false
+  },
+  "flamapy_repos": [
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/flamapy_fw",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/fm_metamodel",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/pysat_metamodel",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/z3_metamodel",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/flamapy",
+    "/home/jagalindo/code/bdd_opt/bdd_metamodel"
+  ]
+}

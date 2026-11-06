@@ -1,0 +1,34 @@
+{
+  "name": "pilot_bdd_opt",
+  "description": "Pilot of the optimized BDD (bdd_metamodel feat/bdd-incremental-build working tree + flamapy-cudd native builder), 50 models, 60 s.",
+  "tools": [
+    "flamapy-bdd"
+  ],
+  "ops": [
+    "Satisfiable",
+    "CoreFeatures",
+    "DeadFeatures",
+    "FalseOptionalFeatures",
+    "ConfigurationsNumber"
+  ],
+  "reps": 3,
+  "timeout_s": 60,
+  "workers": 4,
+  "java_xmx": "4g",
+  "python": "/home/jagalindo/code/bdd_opt/venv/bin/python",
+  "seed": 2026,
+  "models": {
+    "manifest": "prepared/manifest.csv",
+    "include_duplicates": false,
+    "sample": 50
+  },
+  "flamapy_repos": [
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/flamapy_fw",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/fm_metamodel",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/pysat_metamodel",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/z3_metamodel",
+    "/home/jagalindo/code/2026-flamapy-benchmark/.build/flamapy/flamapy",
+    "/home/jagalindo/code/bdd_opt/bdd_metamodel",
+    "/home/jagalindo/code/bdd_opt/cudd_native"
+  ]
+}
