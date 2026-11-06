@@ -13,7 +13,17 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 ap = argparse.ArgumentParser(); ap.add_argument('--out', default='plots_final'); a = ap.parse_args()
-rows = list(csv.DictReader(open(ROOT / 'rq3/downloads_monthly.csv')))
+ap_bq = ROOT / 'rq3/bigquery_monthly.csv'   # export of query 1 in rq3/bigquery_downloads.sql, if present
+if ap_bq.exists():
+    import collections
+    monthly = collections.Counter()
+    for r in csv.DictReader(open(ap_bq)):
+        y, m = r['month'][:4], r['month'][5:7]
+        monthly[(int(y), int(m))] += int(r['downloads'])
+    rows = [{'year': y, 'month': m, 'downloads': v, 'source': 'BigQuery'} for (y, m), v in sorted(monthly.items())]
+    print('using BigQuery export:', ap_bq)
+else:
+    rows = list(csv.DictReader(open(ROOT / 'rq3/downloads_monthly.csv')))
 years = sorted({int(r['year']) for r in rows})
 grid = np.full((len(years), 12), np.nan)
 for r in rows:
