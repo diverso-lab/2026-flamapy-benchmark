@@ -26,8 +26,8 @@ import generate_plots as gp  # noqa: E402
 from rq2.analyze import load  # noqa: E402
 
 TOOLS = {  # results dir, tool csv stem -> (solver, variant)
-    ('results/rq2_sat_v2', 'flamapy-sat_glucose3'): ('pysat', 'glucose3'),
-    ('results/rq2_bdd_opt_nofast_v2', 'flamapy-bdd'): ('bdd', ''),
+    ('results/rq2_sat_v3', 'flamapy-sat_glucose3'): ('pysat', 'glucose3'),
+    ('results/rq2_bdd_final', 'flamapy-bdd'): ('bdd', ''),
     ('results/rq2_main', 'flamapy-z3'): ('z3', ''),
     ('results/rq2_main', 'fama-sat4j'): ('fama', 'sat4j'),
     ('results/rq2_main', 'fama-choco'): ('fama', 'choco'),

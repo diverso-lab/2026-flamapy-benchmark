@@ -1,9 +1,9 @@
 tool,operation,models,success,timeout,error,crash,oom,not_run
-flamapy-sat:glucose3,Satisfiable,1538,1534,0,0,0,0,4
-flamapy-sat:glucose3,CoreFeatures,1538,1534,0,0,0,0,4
-flamapy-sat:glucose3,DeadFeatures,1538,1534,0,0,0,0,4
-flamapy-sat:glucose3,FalseOptionalFeatures,1538,1534,0,0,0,0,4
-flamapy-sat:glucose3,ConfigurationsNumber,1538,1129,401,0,4,0,4
+flamapy-sat:glucose3,Satisfiable,1538,1536,0,0,0,0,2
+flamapy-sat:glucose3,CoreFeatures,1538,1536,0,0,0,0,2
+flamapy-sat:glucose3,DeadFeatures,1538,1536,0,0,0,0,2
+flamapy-sat:glucose3,FalseOptionalFeatures,1538,1536,0,0,0,0,2
+flamapy-sat:glucose3,ConfigurationsNumber,1538,1129,403,0,4,0,2
 flamapy-bdd,Satisfiable,1538,1399,0,0,0,0,139
 flamapy-bdd,CoreFeatures,1538,1399,0,0,0,0,139
 flamapy-bdd,DeadFeatures,1538,1399,0,0,0,0,139
