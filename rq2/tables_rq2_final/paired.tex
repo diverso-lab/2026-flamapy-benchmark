@@ -2,34 +2,34 @@
 \toprule
 \textbf{Tool} & \textbf{Operation} & $n$ & \textbf{Median ratio} & $p$ (Holm) & $\hat{A}_{12}$ & \textbf{Effect} \\
 \midrule
-BDD & Satisfiable & 1399 & 0.04$\times$ & 1.000 & 0.00 & large \\
-BDD & CoreFeatures & 1399 & 1.05$\times$ & 1.000 & 0.52 & negligible \\
-BDD & DeadFeatures & 1399 & 1.05$\times$ & 1.000 & 0.51 & negligible \\
-BDD & FalseOptionalFeatures & 1399 & 2.01$\times$ & 1.000 & 0.78 & large \\
-BDD & ConfigurationsNumber & 1129 & 0.14$\times$ & 1.000 & 0.16 & large \\
+BDD & Satisfiable & 1399 & 0.04$\times$ & $<$0.001 & 0.00 & large \\
+BDD & CoreFeatures & 1399 & 1.05$\times$ & $<$0.001 & 0.52 & negligible \\
+BDD & DeadFeatures & 1399 & 1.05$\times$ & $<$0.001 & 0.51 & negligible \\
+BDD & FalseOptionalFeatures & 1399 & 2.01$\times$ & $<$0.001 & 0.78 & large \\
+BDD & ConfigurationsNumber & 1129 & 0.14$\times$ & $<$0.001 & 0.16 & large \\
 \midrule
-Z3 & Satisfiable & 1534 & 7.37$\times$ & 1.000 & 0.92 & large \\
-Z3 & CoreFeatures & 1528 & 40.67$\times$ & 1.000 & 0.96 & large \\
-Z3 & DeadFeatures & 1528 & 51.92$\times$ & 1.000 & 0.96 & large \\
-Z3 & FalseOptionalFeatures & 1530 & 9.95$\times$ & 1.000 & 0.89 & large \\
-Z3 & ConfigurationsNumber & 1018 & 162.92$\times$ & 1.000 & 0.88 & large \\
+Z3 & Satisfiable & 1534 & 7.37$\times$ & $<$0.001 & 0.92 & large \\
+Z3 & CoreFeatures & 1528 & 40.67$\times$ & $<$0.001 & 0.96 & large \\
+Z3 & DeadFeatures & 1528 & 51.92$\times$ & $<$0.001 & 0.96 & large \\
+Z3 & FalseOptionalFeatures & 1530 & 9.95$\times$ & $<$0.001 & 0.89 & large \\
+Z3 & ConfigurationsNumber & 1018 & 162.92$\times$ & $<$0.001 & 0.88 & large \\
 \midrule
-FaMa-Sat4j & Satisfiable & 1060 & 446.79$\times$ & 1.000 & 1.00 & large \\
+FaMa-Sat4j & Satisfiable & 1060 & 446.79$\times$ & $<$0.001 & 1.00 & large \\
 FaMa-Sat4j & CoreFeatures & 0 & ---$\times$ & --- & --- & --- \\
-FaMa-Sat4j & DeadFeatures & 1058 & 479.87$\times$ & 1.000 & 1.00 & large \\
-FaMa-Sat4j & FalseOptionalFeatures & 1058 & 72.87$\times$ & 1.000 & 1.00 & large \\
-FaMa-Sat4j & ConfigurationsNumber & 861 & 25.86$\times$ & 1.000 & 0.80 & large \\
+FaMa-Sat4j & DeadFeatures & 1058 & 479.87$\times$ & $<$0.001 & 1.00 & large \\
+FaMa-Sat4j & FalseOptionalFeatures & 1058 & 72.87$\times$ & $<$0.001 & 1.00 & large \\
+FaMa-Sat4j & ConfigurationsNumber & 861 & 25.86$\times$ & $<$0.001 & 0.80 & large \\
 \midrule
-FaMa-Choco & Satisfiable & 1059 & 1082.60$\times$ & 1.000 & 1.00 & large \\
-FaMa-Choco & CoreFeatures & 948 & 544.17$\times$ & 1.000 & 1.00 & large \\
-FaMa-Choco & DeadFeatures & 1054 & 853.20$\times$ & 1.000 & 1.00 & large \\
-FaMa-Choco & FalseOptionalFeatures & 1059 & 142.75$\times$ & 1.000 & 1.00 & large \\
-FaMa-Choco & ConfigurationsNumber & 877 & 12.80$\times$ & 1.000 & 0.75 & large \\
+FaMa-Choco & Satisfiable & 1059 & 1082.60$\times$ & $<$0.001 & 1.00 & large \\
+FaMa-Choco & CoreFeatures & 948 & 544.17$\times$ & $<$0.001 & 1.00 & large \\
+FaMa-Choco & DeadFeatures & 1054 & 853.20$\times$ & $<$0.001 & 1.00 & large \\
+FaMa-Choco & FalseOptionalFeatures & 1059 & 142.75$\times$ & $<$0.001 & 1.00 & large \\
+FaMa-Choco & ConfigurationsNumber & 877 & 12.80$\times$ & $<$0.001 & 0.75 & large \\
 \midrule
-FeatureIDE & Satisfiable & 1488 & 624.07$\times$ & 1.000 & 1.00 & large \\
-FeatureIDE & CoreFeatures & 1488 & 81.03$\times$ & 1.000 & 0.99 & large \\
-FeatureIDE & DeadFeatures & 1488 & 47.32$\times$ & 1.000 & 0.97 & large \\
-FeatureIDE & FalseOptionalFeatures & 1488 & 46.24$\times$ & 1.000 & 0.92 & large \\
-FeatureIDE & ConfigurationsNumber & 1083 & 28.96$\times$ & 1.000 & 0.79 & large \\
+FeatureIDE & Satisfiable & 1488 & 624.07$\times$ & $<$0.001 & 1.00 & large \\
+FeatureIDE & CoreFeatures & 1488 & 81.03$\times$ & $<$0.001 & 0.99 & large \\
+FeatureIDE & DeadFeatures & 1488 & 47.32$\times$ & $<$0.001 & 0.97 & large \\
+FeatureIDE & FalseOptionalFeatures & 1488 & 46.24$\times$ & $<$0.001 & 0.92 & large \\
+FeatureIDE & ConfigurationsNumber & 1083 & 28.96$\times$ & $<$0.001 & 0.79 & large \\
 \bottomrule
 \end{tabular}

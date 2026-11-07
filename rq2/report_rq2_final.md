@@ -105,28 +105,28 @@ Rows of `flamapy-bdd` taken from `results/rq2_bdd_final` (`--replace`).
 
 | Tool | Operation | n | median ratio | Holm p | A12 | magnitude | tool faster on |
 |---|---|---|---|---|---|---|---|
-| flamapy-bdd | Satisfiable | 1399 | 0.0407 | 1 | 0.00 | large | 100% |
-| flamapy-bdd | CoreFeatures | 1399 | 1.05 | 1 | 0.52 | negligible | 45% |
-| flamapy-bdd | DeadFeatures | 1399 | 1.05 | 1 | 0.51 | negligible | 45% |
-| flamapy-bdd | FalseOptionalFeatures | 1399 | 2.01 | 1 | 0.78 | large | 1% |
-| flamapy-bdd | ConfigurationsNumber | 1129 | 0.138 | 1 | 0.16 | large | 91% |
-| flamapy-z3 | Satisfiable | 1534 | 7.37 | 1 | 0.92 | large | 0% |
-| flamapy-z3 | CoreFeatures | 1528 | 40.7 | 1 | 0.96 | large | 0% |
-| flamapy-z3 | DeadFeatures | 1528 | 51.9 | 1 | 0.96 | large | 0% |
-| flamapy-z3 | FalseOptionalFeatures | 1530 | 9.95 | 1 | 0.89 | large | 0% |
-| flamapy-z3 | ConfigurationsNumber | 1018 | 163 | 1 | 0.88 | large | 0% |
-| fama-sat4j | Satisfiable | 1060 | 447 | 1 | 1.00 | large | 0% |
+| flamapy-bdd | Satisfiable | 1399 | 0.0407 | 4.7e-229 | 0.00 | large | 100% |
+| flamapy-bdd | CoreFeatures | 1399 | 1.05 | 1e-23 | 0.52 | negligible | 45% |
+| flamapy-bdd | DeadFeatures | 1399 | 1.05 | 2e-20 | 0.51 | negligible | 45% |
+| flamapy-bdd | FalseOptionalFeatures | 1399 | 2.01 | 3.7e-227 | 0.78 | large | 1% |
+| flamapy-bdd | ConfigurationsNumber | 1129 | 0.138 | 2.2e-170 | 0.16 | large | 91% |
+| flamapy-z3 | Satisfiable | 1534 | 7.37 | 7.5e-250 | 0.92 | large | 0% |
+| flamapy-z3 | CoreFeatures | 1528 | 40.7 | 6.3e-250 | 0.96 | large | 0% |
+| flamapy-z3 | DeadFeatures | 1528 | 51.9 | 6.3e-250 | 0.96 | large | 0% |
+| flamapy-z3 | FalseOptionalFeatures | 1530 | 9.95 | 3.1e-250 | 0.89 | large | 0% |
+| flamapy-z3 | ConfigurationsNumber | 1018 | 163 | 2.3e-167 | 0.88 | large | 0% |
+| fama-sat4j | Satisfiable | 1060 | 447 | 7.1e-174 | 1.00 | large | 0% |
 | fama-sat4j | CoreFeatures | 0 | (too few paired models) | | | | |
-| fama-sat4j | DeadFeatures | 1058 | 480 | 1 | 1.00 | large | 0% |
-| fama-sat4j | FalseOptionalFeatures | 1058 | 72.9 | 1 | 1.00 | large | 0% |
-| fama-sat4j | ConfigurationsNumber | 861 | 25.9 | 1 | 0.80 | large | 0% |
-| fama-choco | Satisfiable | 1059 | 1.08e+03 | 1 | 1.00 | large | 0% |
-| fama-choco | CoreFeatures | 948 | 544 | 1 | 1.00 | large | 0% |
-| fama-choco | DeadFeatures | 1054 | 853 | 1 | 1.00 | large | 0% |
-| fama-choco | FalseOptionalFeatures | 1059 | 143 | 1 | 1.00 | large | 0% |
-| fama-choco | ConfigurationsNumber | 877 | 12.8 | 1 | 0.75 | large | 21% |
-| featureide | Satisfiable | 1488 | 624 | 1 | 1.00 | large | 0% |
-| featureide | CoreFeatures | 1488 | 81 | 1 | 0.99 | large | 0% |
-| featureide | DeadFeatures | 1488 | 47.3 | 1 | 0.97 | large | 0% |
-| featureide | FalseOptionalFeatures | 1488 | 46.2 | 1 | 0.92 | large | 0% |
-| featureide | ConfigurationsNumber | 1083 | 29 | 1 | 0.79 | large | 0% |
+| fama-sat4j | DeadFeatures | 1058 | 480 | 1.2e-173 | 1.00 | large | 0% |
+| fama-sat4j | FalseOptionalFeatures | 1058 | 72.9 | 1.2e-173 | 1.00 | large | 0% |
+| fama-sat4j | ConfigurationsNumber | 861 | 25.9 | 6.2e-142 | 0.80 | large | 0% |
+| fama-choco | Satisfiable | 1059 | 1.08e+03 | 9.5e-174 | 1.00 | large | 0% |
+| fama-choco | CoreFeatures | 948 | 544 | 5e-156 | 1.00 | large | 0% |
+| fama-choco | DeadFeatures | 1054 | 853 | 4.2e-173 | 1.00 | large | 0% |
+| fama-choco | FalseOptionalFeatures | 1059 | 143 | 9.5e-174 | 1.00 | large | 0% |
+| fama-choco | ConfigurationsNumber | 877 | 12.8 | 2e-14 | 0.75 | large | 21% |
+| featureide | Satisfiable | 1488 | 624 | 1.8e-243 | 1.00 | large | 0% |
+| featureide | CoreFeatures | 1488 | 81 | 1.8e-243 | 0.99 | large | 0% |
+| featureide | DeadFeatures | 1488 | 47.3 | 4.8e-241 | 0.97 | large | 0% |
+| featureide | FalseOptionalFeatures | 1488 | 46.2 | 8.3e-239 | 0.92 | large | 0% |
+| featureide | ConfigurationsNumber | 1083 | 29 | 1.4e-177 | 0.79 | large | 0% |
