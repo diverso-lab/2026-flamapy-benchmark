@@ -90,6 +90,20 @@ nohup .venv/bin/python campaign/runner.py run --config campaign/configs/rq2_bdd_
 
 `ZENODO_DEPOSIT.md` lists what goes into the archived replication package once both reruns are in.
 
+### Finished 2026-11-07 00:14: results spliced and analysed
+
+`rq2_sat_auto` finished at 22:01 (130 models), `rq2_bdd_final` at 00:13 (1,538 models); the driver
+spliced `results/rq2_sat_v3`. The three directories were copied to the Mac and
+`rq2/analyze.py results/rq2_main --replace flamapy-sat:glucose3=results/rq2_sat_v3 --replace
+flamapy-bdd=results/rq2_bdd_final --name rq2_final` regenerated the report, the tables and (via
+`rq2/make_tables_tex.py`, `scripts/generate_plots_final.py`) the paper's Table 3/4 and Figures 15/17.
+What moved: BDD core/dead 2.55x -> 1.05x vs SAT (negligible effect), BDD false-optional 0.82x ->
+2.01x (slower on the small models, 3-16x faster than the old column above 200 features), SAT
+coverage 1,534 -> 1,536 (`embtoolkit` encodes in 0.8 s with `auto`). Still not run on SAT:
+`FiveGuys_2024` (references a missing feature) and `Bausatz_2022_Burgers`, whose 27-child [4..27]
+group made the encoder enumerate 2^27 subsets; fixed after the campaign (flamapy-fm `bbc5d27`,
+15 ms now). The v290 snapshot on the lab predates that fix.
+
 ### Launched 2026-11-06 20:11 (lab, screen session `v290`)
 
 Both reruns were launched from the 2.9.0 snapshot `~/code/v290` (tarball of the six repositories
