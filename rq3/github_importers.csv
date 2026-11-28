@@ -1,0 +1,121 @@
+repository,category,evidence,files_matched,stars,created,last_push,description
+AntonioRolpe11/agroTrain,other tool or research code,import,21,0,2026-05-03,2026-06-17,
+CAOSD-group/cat-transf,project and co-authoring groups,dependency file; import,13,0,2022-07-01,2024-05-20,Repo for transformation of feature model to categories
+CAOSD-group/fm-json-kubernetes,project and co-authoring groups,import,4,0,2024-07-26,2026-01-19,Modeling automatically a K8s feature model with UVL from a OpenAPI version schemas
+CAOSD-group/fms_dataset,project and co-authoring groups,import,1,0,2024-03-21,2025-01-30,Dataset of feature models of the CAOSD research group.
+CAOSD-group/fmsans,project and co-authoring groups,import,43,0,2022-11-23,2024-02-15,FMSans is a compilation technique for feature models to eliminate cross-tree constraints and analyze it without the need of a SAT or BDD solver.
+CAOSD-group/kubernetes_fm,project and co-authoring groups,import,3,1,2024-10-29,2024-12-12,The Kubernetes variability model
+CAOSD-group/rhea,project and co-authoring groups,dependency file; import,77,0,2020-10-27,2024-04-04,Interoperability of feature models guided by variability language constructs
+CarlosCerdaMorales/show-me-the-data,other tool or research code,import,2,0,2026-02-22,2026-06-11,"A comprehensive analysis of Data Visualization tools (D3.js, Chart.js, Tableau) through technical benchmarking, ethical case studies, and the development of an automated visualization recommendation prototype."
+EGC-Serranito/serranito-hub,UVLHub copy (course work),dependency file; import,7,1,2024-10-19,2024-12-18,"This is a project for the subject Evolución y Gestión de la Configuración. In addition, this project is based on the original uvlhub project from Diverso-lab. Link here: https://github.com/diverso-lab/uvlhub"
+Enriquelp/searchInGitHub,other tool or research code,import,2,0,2024-07-18,2024-12-19,Script para buscar repositorios en GitHub y rescatar manifiestos de Kubernetes
+Enriquelp/webFicherosConf,other tool or research code,import,2,0,2024-09-05,2024-11-28,Repositorio que aloja los archivos necesarios para desplegar una web que sirve como interfaz para la generación de ficheros de configuración de Kubernetes y Docker
+Inria-Empenn/fmri_feature_model,other tool or research code,dependency file; import,3,0,2024-12-06,2026-08-28,Model the fMRI analytic space as feature model (FM)
+Inria-Empenn/neuro_variability_splc25,other tool or research code,import,1,0,2025-06-20,2025-08-22,
+Jasonelkhoury/REPRODUCTIBLITE,course at INSA Rennes,import,1,0,2026-10-12,2026-11-13,
+Jesus-Pons/uvlhub_practicas,UVLHub copy (course work),dependency file; import,4,0,2025-10-20,2025-11-07,Repository of feature models in UVL format integrated with Zenodo and flamapy following Open Science principles - Developed by DiversoLab
+Jesus-Pons/uvlhub_practicas_antiguo,UVLHub copy (course work),dependency file; import,4,0,2025-09-23,2025-09-30,Repository of feature models in UVL format integrated with Zenodo and flamapy following Open Science principles - Developed by DiversoLab
+Jose-luis-echemendia/feature_model,thesis or final-degree project,dependency file,1,1,2025-07-29,2026-05-24,Tesis
+Juanramire/tfg,thesis or final-degree project,dependency file; import,5,0,2026-03-18,2026-10-28,"Configurador de PCs con Software Product Lines (FlamaPy/SAT) e IA (Gemini). FastAPI + React + MongoDB, Docker y CI/CD. TFG (9/10)."
+OreStudio/OreStudio,other tool or research code,dependency file; import,2,30,2024-06-15,2026-11-16,Graphical wrapper over LSEG's Open Source Risk Engine (ORE).
+Pavlo-Rods/uvlhub,UVLHub copy (course work),dependency file; import,4,0,2024-11-28,2024-11-28,
+Petercrgz/uvlhubP1Exercise,UVLHub copy (course work),dependency file; import,4,0,2025-10-15,2025-12-04,
+TFG-Plataforma-toma-de-decisiones/app,thesis or final-degree project,dependency file; import,7,0,2026-03-10,2026-11-11,
+ThePayan/uvlhub_practicas,UVLHub copy (course work),dependency file; import,6,0,2026-09-20,2026-09-28,Repository of feature models in UVL format integrated with Zenodo and flamapy following Open Science principles - Developed by DiversoLab
+UVengine/uvengine,project and co-authoring groups,dependency file; import,4,1,2024-04-02,2026-05-03,SPL implementation of the variability using templates
+UVengine/uvengine.github.io,project and co-authoring groups,import,2,0,2025-06-05,2026-03-01,Official website for the UVenginel tool 
+acherm/REP-INSA2627,course at INSA Rennes,import,1,1,2026-10-05,2026-11-09,Reproducibility of computational experiments (INSA 2627)
+antjimort/fm_generator,other tool or research code,dependency file; import,7,0,2025-05-09,2026-04-21,
+antjimort/uvlhub_v2,UVLHub copy (course work),dependency file; import,9,0,2026-02-14,2026-04-03,
+brellsanwouo/gear-framework,other tool or research code,dependency file; import,4,30,2026-01-20,2026-10-22,Gear Framework: design portable multi-agent systems with feature-model based specifications and generate code for multiple execution frameworks.
+ch0cohub/choco-hub-2,UVLHub copy (course work),dependency file; import,5,3,2024-10-19,2024-12-18,
+chipi-hub-team/chipi-hub,UVLHub copy (course work),dependency file; import,4,1,2024-10-17,2024-12-18,
+claudiavegarodriguez/NutriRest,other tool or research code,import,4,0,2024-07-23,2024-09-11,NutriRest is an opened source app dedicated to all of you who want to customize your own restaurant menus based on your preferencies or deficiencies.
+davidgonmar/uvlhub-egc,UVLHub copy (course work),dependency file; import,5,7,2024-10-15,2025-01-07,
+diverso-lab/2026-flamapy-benchmark,project and co-authoring groups,dependency file; import,3,0,2026-05-13,2026-11-03,
+diverso-lab/aquaia,project and co-authoring groups,import,1,1,2024-09-27,2025-06-27,
+diverso-lab/midas-services,project and co-authoring groups,dependency file; import,3,0,2024-01-23,2025-06-11,
+diverso-lab/transformo,project and co-authoring groups,dependency file; import,3,0,2022-09-12,2023-05-06,"Transformo is a framework used as the basis for David Romero's Ph.D. thesis. Transformo is a framework with which you can perform migrations between relational databases using software product lines, obtaining custom SQL scripts compatible with each other."
+diverso-lab/uvlhub,project and co-authoring groups,dependency file,1,15,2023-05-16,2026-11-16,Repository of feature models in UVL format integrated with Zenodo and flamapy following Open Science principles - Developed by DiversoLab
+diverso-lab/uvlstudio,project and co-authoring groups,import,1,0,2026-07-02,2026-07-03,
+diverso-lab/webspl,project and co-authoring groups,dependency file; import,2,0,2022-04-04,2022-09-02,
+diverso-lab/yolo-uvl-face-detection,project and co-authoring groups,dependency file; import,2,0,2026-06-12,2026-07-01,"UVL-supported configuration modeling for YOLOv11 face detection (paper code, dataset, and experiments)"
+flamapy/afmparser,project and co-authoring groups,dependency file,1,0,2021-08-12,2023-10-16,This is an implementation for the old fama(feature model analyzer) textual format. 
+flamapy/bdd_metamodel,project and co-authoring groups,dependency file; import,40,2,2021-10-07,2026-11-08,BDD plugin for the automated analysis of feature models using a BDD.
+flamapy/bdd_metamodel_colosal,project and co-authoring groups,dependency file; import,34,0,2024-07-29,2025-11-12,
+flamapy/cudd_native,project and co-authoring groups,dependency file; import,3,0,2026-11-08,2026-11-08,CUDD and Logic2BDD native BDD compiler for flamapy-bdd (private until licensing is settled)
+flamapy/dependency_network_metamodel,project and co-authoring groups,dependency file; import,5,0,2022-10-11,2023-03-02,
+flamapy/dnnf_metamodel,project and co-authoring groups,dependency file; import,7,0,2026-07-02,2026-11-08,d-DNNF (d4) knowledge-compilation plugin for flamapy: exact model counting of feature models at scale
+flamapy/flamapy,project and co-authoring groups,dependency file; import,18,6,2024-05-27,2026-11-08,
+flamapy/flamapy-configurator-mcp,project and co-authoring groups,dependency file; import,4,0,2025-10-17,2025-07-24,Flamapy's official MCP Server
+flamapy/flamapy-ide,project and co-authoring groups,dependency file; import,2,4,2024-08-17,2026-10-30,
+flamapy/flamapy.conf,project and co-authoring groups,import,1,0,2025-01-29,2026-06-15,
+flamapy/flamapy_docs,project and co-authoring groups,import,1,0,2024-05-15,2026-11-16,
+flamapy/flamapy_fw,project and co-authoring groups,dependency file; import,58,6,2020-06-30,2026-11-08,This repository hosts the main components of flamapy
+flamapy/flamapy_rest,project and co-authoring groups,dependency file; import,6,1,2024-07-29,2026-11-08,
+flamapy/fm_metamodel,project and co-authoring groups,dependency file; import,51,3,2020-06-30,2026-11-08,This repo host the feature model concrete classes
+flamapy/gnn_metamodel,project and co-authoring groups,dependency file; import,24,0,2026-07-02,2026-07-07,"Graph Neural Network plugin for flamapy: feature-model graph embeddings, learned analysis prediction and configuration recommendation (research, private)"
+flamapy/pysat_metamodel,project and co-authoring groups,dependency file; import,34,3,2020-06-30,2026-11-08,This repository will host the pysat metamode and its operation implementation
+flamapy/sdd_metamodel,project and co-authoring groups,dependency file; import,8,0,2026-07-02,2026-11-08,SDD (Sentential Decision Diagram) knowledge-compilation plugin for flamapy: exact model counting and analysis of feature models
+flamapy/sharpsat_metamodel,project and co-authoring groups,dependency file; import,6,0,2026-07-02,2026-11-08,flamapy plugin for scalable approximate model counting (ApproxMC) and almost-uniform sampling (UniGen) of feature-model configurations
+flamapy/smt_metamodel,project and co-authoring groups,dependency file; import,12,0,2022-10-11,2025-04-16,The flamapy plugin that supports Satisfiability Modulo Theories (SMT).
+flamapy/tutorial,project and co-authoring groups,dependency file,1,0,2022-08-14,2024-08-27,This repository will host a tutorial for the ussage of the tool
+flamapy/z3_metamodel,project and co-authoring groups,dependency file; import,19,0,2025-03-24,2026-11-08,Plugin for flamapy to analyze feature models using z3.
+fmfactlabel/fm_characterization,project and co-authoring groups,dependency file; import,8,3,2022-02-08,2026-04-28,Characterization and visualization of feature models using a fact label
+frangago71/nba-hub,UVLHub copy (course work),dependency file; import,4,0,2026-09-12,2026-09-13,"Adaptación de UVLHub sustituyendo el formato UVL por datasets personalizados en CSV, y reemplazando la integración con Zenodo por un servicio simulado propio (""Fakenodo""). Equipo de 6 personas."
+grevy0810/repro,course at INSA Rennes,dependency file; import,2,0,2026-10-12,2026-11-16,
+jagalindo/2026-Slides-TUGraz-AnalysisOps,project and co-authoring groups,import,2,0,2026-11-03,2026-11-04,TU Graz Configuration Systems · Lecture 3 · Analysis operations with flamapy (20 Nov 2026)
+jagalindo/FlamaExperimentExecutor,project and co-authoring groups,dependency file; import,3,0,2026-04-11,2026-09-18,
+jagalindo/GNN-UVL,project and co-authoring groups,import,3,0,2026-04-10,2026-04-10,
+jagalindo/GeminiPromptStrategy,project and co-authoring groups,import,1,0,2026-03-13,2026-04-17,
+jagalindo/SPLC23-LLM,project and co-authoring groups,dependency file; import,7,0,2023-02-22,2023-03-26,
+jagalindo/SPLOT-crawler,project and co-authoring groups,dependency file; import,2,3,2019-10-01,2026-11-01,This is a simple crawler for the SPLOT repository of feature models http://www.splot-research.org/
+jagalindo/UVL_LLM_Guided_Generation,project and co-authoring groups,dependency file; import,2,0,2026-03-11,2026-04-16,
+jagalindo/configurator_metamodel,project and co-authoring groups,import,3,1,2023-08-15,2023-08-18,
+jagalindo/fine-tunning-uvl,project and co-authoring groups,dependency file,1,0,2026-06-20,2026-06-20,
+jagalindo/flama_basic_example,project and co-authoring groups,import,1,0,2023-07-23,2023-08-23,
+jagalindo/flamapy-configurator-cli,project and co-authoring groups,dependency file; import,2,0,2026-05-25,2026-05-25,
+jagalindo/flamapy-course,project and co-authoring groups,dependency file; import,21,0,2026-11-03,2026-11-04,"flamapy course: software product lines and automated analysis of feature models (slides, labs, quizzes)"
+jagalindo/flamapy-evolution,project and co-authoring groups,import,1,0,2026-07-10,2026-07-12,
+jagalindo/flamapy-gnn-experiments,project and co-authoring groups,dependency file; import,8,0,2026-07-02,2026-07-07,Train/evaluate flamapy-gnn graph-level operations on a corpus of (LLM-generated) UVL feature models
+jagalindo/flamapy_dev,project and co-authoring groups,dependency file; import,4,0,2024-08-21,2026-11-08,A basic repo to manage the multirepo structure of flamapy
+jagalindo/llm4uvl,project and co-authoring groups,dependency file; import,5,0,2026-06-30,2026-07-02,
+jagalindo/md-variability-merger,project and co-authoring groups,dependency file; import,2,0,2026-05-25,2026-05-25,
+jagalindo/megatron_conf_space,project and co-authoring groups,import,2,0,2026-10-04,2026-10-10,"UVL feature model of Megatron-LM's configuration space (CLI args, env vars, constraints), validated empirically on B300 and RTX 2080 Ti"
+jagalindo/pysat_benchmarking,project and co-authoring groups,dependency file; import,2,0,2022-09-14,2022-09-15,
+jagalindo/semantic_comparison_flamapy_metamodel,project and co-authoring groups,dependency file; import,15,0,2026-04-06,2026-09-18,
+jagalindo/uvl-parser-llm,project and co-authoring groups,dependency file; import,3,0,2026-06-20,2026-06-20,
+jatroyano/coherence-similarity,other tool or research code,dependency file; import,4,0,2026-07-29,2026-11-16,
+javmunrom/EGC-2425,UVLHub copy (course work),dependency file; import,4,0,2025-01-10,2025-01-10,
+jdanielescanez/fmcooler,other tool or research code,dependency file; import,2,2,2025-06-10,2026-04-13,FMCooler is a tool that uses the Simulated Annealing algorithm to search for valid and optimized feature configurations within feature models
+jmhorcas/AAFMbenchmark,project and co-authoring groups,import,6,0,2025-11-16,2026-04-24,Benchmark for AAFMs
+jmhorcas/bdds4fms,project and co-authoring groups,import,8,0,2024-10-16,2026-02-12,BDDs for feature model analysis
+jmhorcas/flama_tutorial,project and co-authoring groups,import,4,0,2024-03-11,2025-02-28,
+jmhorcas/fmsGen,project and co-authoring groups,dependency file; import,17,0,2024-02-29,2024-04-03,Random generation of feature models
+jmhorcas/jmetal-variability,project and co-authoring groups,import,4,0,2025-03-18,2026-07-22,
+jmhorcas/llms4uvl,project and co-authoring groups,dependency file; import,5,0,2026-02-07,2026-04-08,LLMs for UVL
+jmhorcas/nns,project and co-authoring groups,import,19,0,2024-02-15,2024-02-28,Neural Networks
+jmhorcas/realwordPLs,project and co-authoring groups,import,15,0,2024-08-05,2024-08-22,
+jmhorcas/recursive_configuration,project and co-authoring groups,import,2,0,2023-05-26,2023-06-02,
+jmhorcas/restaurant-domain,project and co-authoring groups,dependency file; import,5,0,2025-03-19,2026-06-28,Dataset of feature models from the real world manually synthesized.
+jmhorcas/spl_course,project and co-authoring groups,dependency file; import,3,0,2025-03-01,2026-03-01,Material for the Master course about SPL
+jmhorcas/spl_dashboard,project and co-authoring groups,import,8,0,2024-05-23,2024-11-04,Website dashboard for SPLs
+jmhorcas/uned-experiments,project and co-authoring groups,dependency file; import,6,0,2023-01-25,2024-04-08,Experiments with SAT in Flama
+josmirmar2/cocreta-hub-1,UVLHub copy (course work),dependency file; import,4,0,2024-10-22,2024-12-14,
+josmirmar2/uvlhub_practicas,UVLHub copy (course work),dependency file; import,4,0,2024-10-18,2024-10-18,
+leiresesma/TFG,thesis or final-degree project,dependency file; import,3,0,2026-03-27,2026-06-19,
+lenghei/PHDResearch1_Cunwu,other tool or research code,import,2,1,2026-03-26,2026-11-15,Evaluating Robustness of Lightweight Object Detectors in UAV Aerial Imagery
+luciaPG/uvlhubPracticaUni,UVLHub copy (course work),dependency file; import,4,0,2025-01-09,2025-01-09,
+manleviet/AcqMSS,project and co-authoring groups,dependency file; import,11,0,2026-01-11,2026-11-04,Constraint Acquisition With Maximum Satisfiable Subsets
+manleviet/ConGenEvaluation,project and co-authoring groups,dependency file; import,11,0,2026-09-02,2026-10-01,"Artifact for the paper ""Constraint Acquisition of Configuration Knowledge Bases with Maximal Satisfiable Subsets"", submitted for publication in SoSyM"
+manleviet/NeSy4ConDetect,project and co-authoring groups,import,1,0,2023-11-30,2025-07-07,
+manleviet/explanation,project and co-authoring groups,dependency file; import,14,0,2026-09-03,2026-09-03,
+maravimaq/puchero-hub,UVLHub copy (course work),dependency file; import,4,1,2024-10-12,2024-12-18,
+mathis-r/Reproductibilite,course at INSA Rennes,dependency file; import,2,0,2026-10-12,2026-11-13,"Module Reproductibilité de l'INSA Rennes, S7 du 4INFO"
+maxiprados/UVL_Generator,other tool or research code,import,1,0,2026-09-05,2026-09-05,
+migov3/RheaFMEditor-server,other tool or research code,import,47,0,2025-05-15,2025-05-15,Feature Model editor's server using Flask
+pescaito-team/pescaito-hub,UVLHub copy (course work),dependency file; import,4,1,2024-10-25,2024-12-18,Proyecto del G1 de EGC 2024/2025
+potaje-hub/potaje-hub,UVLHub copy (course work),dependency file; import,4,4,2024-10-17,2024-12-18,
+rafduqcol/uvlhub_copy,UVLHub copy (course work),dependency file; import,4,0,2025-01-04,2025-01-04,
+rubpergar/piripi-hub,UVLHub copy (course work),dependency file; import,5,3,2024-10-22,2024-12-18,
+xomay/REP_labs,course at INSA Rennes,import,1,0,2026-10-12,2026-11-14,Lab work for the Reproducibility of computational experiments module

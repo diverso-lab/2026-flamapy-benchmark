@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import re
 import sys
 from pathlib import Path
 
@@ -90,8 +91,10 @@ def plot_scalability_loglog(df: pd.DataFrame, out: Path) -> None:
                  & df['operation'].isin(gp.SHARED_OPS)].copy()
     success = success[success['num_features'] > 0]
     ops = sorted(success['operation'].unique())
-    ncols = 3; nrows = (len(ops) + ncols - 1) // ncols
-    fig, axes = gp.plt.subplots(nrows, ncols, figsize=(5 * ncols, 4 * nrows))
+    # Two columns sized for the paper's text width (about 5 in), so that the fonts stay
+    # readable once the figure is scaled to \linewidth; the legend takes the empty cell.
+    ncols = 2; nrows = (len(ops) + ncols) // ncols
+    fig, axes = gp.plt.subplots(nrows, ncols, figsize=(6.2, 2.45 * nrows))
     axes_flat = axes.flatten()
     edges = np.logspace(np.log10(3), np.log10(20000), 14)
     for i, op in enumerate(ops):
@@ -103,17 +106,20 @@ def plot_scalability_loglog(df: pd.DataFrame, out: Path) -> None:
                 continue
             color = gp.SOLVER_PALETTE[solver]
             ax.scatter(s_sub['num_features'], s_sub['time_seconds'].clip(lower=1e-6),
-                       color=color, alpha=0.2, s=7)
+                       color=color, alpha=0.2, s=4, linewidths=0)
             bins = pd.cut(s_sub['num_features'], edges)
             med = s_sub.groupby(bins, observed=True)['time_seconds'].median()
             centers = [b.mid for b in med.index]
             ax.plot(centers, med.values, color=color, linewidth=1.8, label=gp.SOLVER_LABELS[solver])
         ax.set_xscale('log'); ax.set_yscale('log')
-        ax.set_title(op, fontsize=10); ax.set_xlabel('# features'); ax.set_ylabel('First-call time (s)')
+        ax.set_title(op, fontsize=10)
+        ax.set_xlabel('# features', fontsize=9); ax.set_ylabel('First-call time (s)', fontsize=9)
+        ax.tick_params(labelsize=8)
         ax.grid(True, which='major', alpha=0.3)
-    axes_flat[0].legend(fontsize=8, loc='upper left')
+    handles, labels = axes_flat[0].get_legend_handles_labels()
     for j in range(len(ops), len(axes_flat)):
-        axes_flat[j].set_visible(False)
+        axes_flat[j].axis('off')
+    axes_flat[len(ops)].legend(handles, labels, loc='center', fontsize=10, frameon=False)
     fig.tight_layout()
     fig.savefig(out / 'fig4_scalability.pdf'); fig.savefig(out / 'fig4_scalability.png')
     gp.plt.close(fig)
@@ -136,7 +142,8 @@ def plot_operation_ranking_paired(df: pd.DataFrame, out: Path) -> None:
                          'median_time': s_sub['time_seconds'].median()})
     summary = pd.DataFrame(rows)
     ops = sorted(counts)
-    fig, ax = gp.plt.subplots(figsize=(12, 5))
+    # Sized for the paper's text width (about 5 in) so the bar labels stay readable.
+    fig, ax = gp.plt.subplots(figsize=(6.4, 3.6))
     x = np.arange(len(ops)); width = 0.2
     offsets = np.linspace(-(len(ranked) - 1) / 2, (len(ranked) - 1) / 2, len(ranked)) * width
     floor = 1e-6
@@ -151,13 +158,17 @@ def plot_operation_ranking_paired(df: pd.DataFrame, out: Path) -> None:
             if not np.isnan(v):
                 label = (f'{v*1000:.0f} ms' if v >= 1e-2 else f'{v*1000:.2g} ms' if v >= 1e-3 else f'{v*1e6:.0f} µs')
                 ax.text(bar.get_x() + bar.get_width() / 2, v * 1.15, label, ha='center', va='bottom',
-                        fontsize=6.5, rotation=90)
+                        fontsize=7, rotation=90)
     ax.set_yscale('log')
     ax.set_ylim(floor, 10)
     ax.set_xticks(x)
-    ax.set_xticklabels([f'{op}\n(n={counts[op]})' for op in ops], rotation=0)
-    ax.set_ylabel('Median first-call time (s, log scale)')
-    ax.legend(loc='upper left', framealpha=0.85, ncol=4)
+    def two_lines(op: str) -> str:  # CamelCase split before its last word: 'Core\nFeatures'
+        words = re.findall(r'[A-Z][a-z]*', op)
+        return op if len(words) < 2 else ''.join(words[:-1]) + '\n' + words[-1]
+    ax.set_xticklabels([f'{two_lines(op)}\n(n={counts[op]})' for op in ops], rotation=0, fontsize=8)
+    ax.tick_params(axis='y', labelsize=8)
+    ax.set_ylabel('Median first-call time (s)', fontsize=9)
+    ax.legend(loc='lower center', bbox_to_anchor=(0.5, 1.0), ncol=4, fontsize=8, frameon=False)
     fig.tight_layout()
     fig.savefig(out / 'fig8_operation_ranking.pdf'); fig.savefig(out / 'fig8_operation_ranking.png')
     gp.plt.close(fig)

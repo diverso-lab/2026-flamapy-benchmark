@@ -38,10 +38,12 @@ def table5(tables: Path) -> str:
     with open(tables / 'op_times.csv', newline='') as fh:
         for r in csv.DictReader(fh):
             rows[(r['tool'], r['operation'], r['size_bin'])] = r
-    lines = ['\\begin{tabular}{ll' + 'r' * len(TOOLS) + '}', '\\toprule',
-             '\\textbf{Operation} & \\textbf{Features} & ' + ' & '.join(f'\\textbf{{{label}}}' for _, label in TOOLS) + ' \\\\', '\\midrule']
+    # One group-heading row per operation (as in the paper's Table 2) instead of a multirow
+    # column, so that the table fits the text width.
+    lines = ['\\begin{tabular*}{\\linewidth}{@{\\extracolsep{\\fill}}l' + 'r' * len(TOOLS) + '@{}}', '\\toprule',
+             '\\textbf{Features} & ' + ' & '.join(f'\\textbf{{{label}}}' for _, label in TOOLS) + ' \\\\', '\\midrule']
     for op in OPS:
-        lines.append(f'\\multirow{{{len(BINS)}}}{{*}}{{{op}}}')
+        lines.append(f'\\multicolumn{{{len(TOOLS) + 1}}}{{l}}{{\\textit{{{op}}}}} \\\\')
         for b in BINS:
             cells = []
             for tool, _ in TOOLS:
@@ -52,16 +54,16 @@ def table5(tables: Path) -> str:
                     cells.append('---'); continue
                 n = int(r['n_solved']); cell = fmt_ms(float(r['median_first_s']))
                 cells.append(f'{cell} ({n})' if n < 5 else cell)
-            lines.append(f'  & {BIN_LABEL[b]} & ' + ' & '.join(cells) + ' \\\\')
+            lines.append(f'  {BIN_LABEL[b]} & ' + ' & '.join(cells) + ' \\\\')
         lines.append('\\midrule')
     lines[-1] = '\\bottomrule'
-    lines.append('\\end{tabular}')
+    lines.append('\\end{tabular*}')
     return '\n'.join(lines) + '\n'
 
 
 def paired(tables: Path) -> str:
     label = dict(TOOLS)
-    lines = ['\\begin{tabular}{llrrrrl}', '\\toprule',
+    lines = ['\\begin{tabular*}{\\linewidth}{@{\\extracolsep{\\fill}}llrrrrl@{}}', '\\toprule',
              '\\textbf{Tool} & \\textbf{Operation} & $n$ & \\textbf{Median ratio} & $p$ (Holm) & $\\hat{A}_{12}$ & \\textbf{Effect} \\\\', '\\midrule']
     with open(tables / 'paired.csv', newline='') as fh:
         current = None
@@ -74,7 +76,7 @@ def paired(tables: Path) -> str:
             p = float(r['p_holm']) if r['p_holm'] else None
             ptxt = '---' if p is None else ('$<$0.001' if p < 0.001 else f'{p:.3f}')
             lines.append(f"{label.get(r['tool'], r['tool'])} & {r['operation']} & {r['n']} & {num(r['median_ratio'], '{:.2f}')}$\\times$ & {ptxt} & {num(r['a12'], '{:.2f}')} & {r['magnitude'] or '---'} \\\\")
-    lines += ['\\bottomrule', '\\end{tabular}']
+    lines += ['\\bottomrule', '\\end{tabular*}']
     return '\n'.join(lines) + '\n'
 
 
