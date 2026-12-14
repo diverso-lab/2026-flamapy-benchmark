@@ -63,8 +63,8 @@ def table5(tables: Path) -> str:
 
 def paired(tables: Path) -> str:
     label = dict(TOOLS)
-    lines = ['\\begin{tabular*}{\\linewidth}{@{\\extracolsep{\\fill}}llrrrrl@{}}', '\\toprule',
-             '\\textbf{Tool} & \\textbf{Operation} & $n$ & \\textbf{Median ratio} & $p$ (Holm) & $\\hat{A}_{12}$ & \\textbf{Effect} \\\\', '\\midrule']
+    lines = ['\\begin{tabular*}{\\linewidth}{@{\\extracolsep{\\fill}}llrrrrrl@{}}', '\\toprule',
+             '\\textbf{Tool} & \\textbf{Operation} & $n$ & \\textbf{First call} & \\textbf{Warm} & $p$ (Holm) & $\\hat{A}_{12}$ & \\textbf{Effect} \\\\', '\\midrule']
     with open(tables / 'paired.csv', newline='') as fh:
         current = None
         for r in csv.DictReader(fh):
@@ -75,7 +75,7 @@ def paired(tables: Path) -> str:
                 return fmt.format(float(v)) if v not in ('', None) else '---'
             p = float(r['p_holm']) if r['p_holm'] else None
             ptxt = '---' if p is None else ('$<$0.001' if p < 0.001 else f'{p:.3f}')
-            lines.append(f"{label.get(r['tool'], r['tool'])} & {r['operation']} & {r['n']} & {num(r['median_ratio'], '{:.2f}')}$\\times$ & {ptxt} & {num(r['a12'], '{:.2f}')} & {r['magnitude'] or '---'} \\\\")
+            lines.append(f"{label.get(r['tool'], r['tool'])} & {r['operation']} & {r['n']} & {num(r['median_ratio'], '{:.2f}$\\times$')} & {num(r.get('median_warm_ratio'), '{:.2f}$\\times$')} & {ptxt} & {num(r['a12'], '{:.2f}')} & {r['magnitude'] or '---'} \\\\")
     lines += ['\\bottomrule', '\\end{tabular*}']
     return '\n'.join(lines) + '\n'
 

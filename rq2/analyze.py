@@ -9,7 +9,8 @@ Writes rq2/report_<campaign>.md plus CSV tables in rq2/tables_<campaign>/:
   op_times.csv     per tool, operation and size bin: n solved, median first-call (rep 0) and
                    median warm time (median over reps 1..R-1 of each model, then median over models)
   paired.csv       each tool vs the baseline, per operation, on models both solved:
-                   n, median ratio, Wilcoxon signed-rank p (Holm-corrected), Vargha-Delaney A12
+                   n, median ratio, Wilcoxon signed-rank p (Holm-corrected), Vargha-Delaney A12,
+                   and the median ratio of warm times (median of reps 1..R-1 per model)
   oneshot.csv      end-to-end cost of a single call (start-up + setup + parse + transform + rep 0),
                    i.e. what a user pays when invoking a tool once per question
 
@@ -222,15 +223,19 @@ def main() -> None:
             p = wilcoxon(xs, ys).pvalue if wilcoxon and any(x != y for x, y in zip(xs, ys)) else 1.0
             ratio = st.median([x / y for x, y in zip(xs, ys) if y > 0])
             A = a12(xs, ys)
+            # warm: median of each model's repetitions 1..R-1, ratio on the models where both have them
+            wr = [wt / wb for wt, wb in ((warm_med(t, m, op), warm_med(args.baseline, m, op)) for m in common)
+                  if wt is not None and wb]
             tests.append({'tool': t, 'operation': op, 'n': len(common), 'median_tool_s': st.median(xs),
                           'median_baseline_s': st.median(ys), 'median_ratio': ratio, 'p': p, 'a12': A,
                           'magnitude': magnitude(A),
-                          'tool_faster_share': sum(1 for x, y in zip(xs, ys) if x < y) / len(common)})
+                          'tool_faster_share': sum(1 for x, y in zip(xs, ys) if x < y) / len(common),
+                          'median_warm_ratio': st.median(wr) if wr else '', 'n_warm': len(wr)})
     idx = [i for i, r in enumerate(tests) if 'p' in r]
     for i, p_adj in zip(idx, holm([tests[i]['p'] for i in idx])):
         tests[i]['p_holm'] = p_adj
     fields = ['tool', 'operation', 'n', 'median_tool_s', 'median_baseline_s', 'median_ratio', 'p', 'p_holm', 'a12',
-              'magnitude', 'tool_faster_share']
+              'magnitude', 'tool_faster_share', 'median_warm_ratio', 'n_warm']
     with open(out_dir / 'paired.csv', 'w', newline='') as fh:
         w = csv.DictWriter(fh, fieldnames=fields)
         w.writeheader()
