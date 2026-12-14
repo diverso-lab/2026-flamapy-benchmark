@@ -1,5 +1,5 @@
 """Journal figures from the final RQ2 results (rq2_final = rq2_main with the SAT column from
-rq2_sat_v2 and the BDD column from rq2_bdd_opt_nofast_v2), reusing the plot functions of
+rq2_sat_v3 and the BDD column from rq2_bdd_final), reusing the plot functions of
 generate_plots.py on a frame with the schema of the first campaign.
 
     python scripts/generate_plots_final.py [--out plots_final]
@@ -84,46 +84,74 @@ def variants_frame(sizes) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+# Lines distinguished by colour, line style and marker, so the figure also reads in grayscale:
+# Okabe-Ito colours that differ in lightness, one dash pattern and one marker per tool.
+SCALABILITY_TOOLS = [  # (solver, solver_variant or None, label, style)
+    ('pysat', None, 'flamapy SAT', dict(color='#0072B2', ls='-', marker='o', mfc='#0072B2')),
+    ('bdd', None, 'flamapy BDD', dict(color='#E69F00', ls='--', marker='s', mfc='white')),
+    ('z3', None, 'flamapy Z3', dict(color='#009E73', ls='-.', marker='^', mfc='#009E73')),
+    ('featureide', None, 'FeatureIDE', dict(color='#CC79A7', ls=':', marker='D', mfc='white')),
+    ('fama', 'sat4j', 'FaMa-Sat4j', dict(color='#000000', ls=(0, (5, 1.5, 1, 1.5, 1, 1.5)),
+                                          marker='v', mfc='black')),
+    ('fama', 'choco', 'FaMa-Choco', dict(color='#D55E00', ls=(0, (8, 2)), marker='P', mfc='white')),
+]
+SCALABILITY_OPS = ['Satisfiable', 'CoreFeatures', 'DeadFeatures', 'FalseOptionalFeatures',
+                   'ConfigurationsNumber']
+
+
 def plot_scalability_loglog(df: pd.DataFrame, out: Path) -> None:
-    """First-call time against model size, both axes logarithmic: every finished run as a point,
-    and the median per tool over log-spaced size bins as a line (no straight-line fit)."""
+    """First-call time against model size, both axes logarithmic: per tool, the median over
+    log-spaced size bins (bins with at least three finished runs) as a line, and the
+    interquartile range of the same bins as a shaded band. FaMa's two reasoners are drawn
+    separately."""
     success = df[(df['status'] == 'success') & df['num_features'].notna()
-                 & df['operation'].isin(gp.SHARED_OPS)].copy()
+                 & df['operation'].isin(SCALABILITY_OPS)].copy()
     success = success[success['num_features'] > 0]
-    ops = sorted(success['operation'].unique())
-    # Two columns sized for the paper's text width (about 5 in), so that the fonts stay
-    # readable once the figure is scaled to \linewidth; the legend takes the empty cell.
-    ncols = 2; nrows = (len(ops) + ncols) // ncols
-    fig, axes = gp.plt.subplots(nrows, ncols, figsize=(6.2, 2.45 * nrows))
-    axes_flat = axes.flatten()
+    gp.plt.rcParams.update({'font.family': 'serif', 'font.size': 8})
+    # Two rows of three panels; the legend takes the sixth cell.
+    fig, axes = gp.plt.subplots(2, 3, figsize=(6.2, 4.3), sharex=True)
+    flat = axes.flatten()
     edges = np.logspace(np.log10(3), np.log10(20000), 14)
-    for i, op in enumerate(ops):
-        ax = axes_flat[i]
+    for i, op in enumerate(SCALABILITY_OPS):
+        ax = flat[i]
         sub = success[success['operation'] == op]
-        for solver in gp.SOLVER_ORDER:
-            s_sub = sub[sub['solver'] == solver]
-            if s_sub.empty:
+        for solver, variant, label, st in SCALABILITY_TOOLS:
+            t = sub[sub['solver'] == solver]
+            if variant is not None:
+                t = t[t['solver_variant'] == variant]
+            if t.empty:
                 continue
-            color = gp.SOLVER_PALETTE[solver]
-            ax.scatter(s_sub['num_features'], s_sub['time_seconds'].clip(lower=1e-6),
-                       color=color, alpha=0.2, s=4, linewidths=0)
-            bins = pd.cut(s_sub['num_features'], edges)
-            med = s_sub.groupby(bins, observed=True)['time_seconds'].median()
-            centers = [b.mid for b in med.index]
-            ax.plot(centers, med.values, color=color, linewidth=1.8, label=gp.SOLVER_LABELS[solver])
-        ax.set_xscale('log'); ax.set_yscale('log')
-        ax.set_title(op, fontsize=10)
-        ax.set_xlabel('# features', fontsize=9); ax.set_ylabel('First-call time (s)', fontsize=9)
-        ax.tick_params(labelsize=8)
-        ax.grid(True, which='major', alpha=0.3)
-    handles, labels = axes_flat[0].get_legend_handles_labels()
-    for j in range(len(ops), len(axes_flat)):
-        axes_flat[j].axis('off')
-    axes_flat[len(ops)].legend(handles, labels, loc='center', fontsize=10, frameon=False)
+            g = t.groupby(pd.cut(t['num_features'], edges), observed=True)['time_seconds']
+            med, q1, q3, n = g.median(), g.quantile(0.25), g.quantile(0.75), g.size()
+            keep = (n >= 3).values
+            if not keep.any():
+                continue
+            x = np.array([b.mid for b in med.index])[keep]
+            ax.fill_between(x, q1.values[keep].clip(min=1e-6), q3.values[keep].clip(min=1e-6),
+                            color=st['color'], alpha=0.15, linewidth=0)
+            ax.plot(x, med.values[keep].clip(min=1e-6), color=st['color'], linestyle=st['ls'],
+                    linewidth=1.2, marker=st['marker'], markersize=3.2, markerfacecolor=st['mfc'],
+                    markeredgecolor=st['color'], markeredgewidth=0.8, label=label)
+        ax.set_xscale('log'); ax.set_yscale('log'); ax.set_xlim(3, 20000)
+        ax.set_title(op, fontsize=8.5)
+        ax.grid(True, which='major', color='0.85', linewidth=0.5)
+        ax.tick_params(labelsize=7)
+        if i % 3 == 0:
+            ax.set_ylabel('First-call time (s)')
+        if i >= 2:
+            ax.set_xlabel('Number of features')
+            ax.xaxis.set_tick_params(labelbottom=True)
+    flat[5].axis('off')
+    handles, labels = flat[0].get_legend_handles_labels()
+    for ax in flat[1:5]:  # a tool missing from the first panel still gets a legend entry
+        for h, lab in zip(*ax.get_legend_handles_labels()):
+            if lab not in labels:
+                handles.append(h); labels.append(lab)
+    flat[5].legend(handles, labels, loc='center', frameon=False, fontsize=8, handlelength=3)
     fig.tight_layout()
-    fig.savefig(out / 'fig4_scalability.pdf'); fig.savefig(out / 'fig4_scalability.png')
+    fig.savefig(out / 'fig4_scalability.pdf'); fig.savefig(out / 'fig4_scalability.png', dpi=200)
     gp.plt.close(fig)
-    print('  [4] fig4_scalability saved (log-log, binned medians)')
+    print('  [4] fig4_scalability saved (log-log, binned medians and IQR, B&W-safe)')
 
 
 def plot_operation_ranking_paired(df: pd.DataFrame, out: Path) -> None:
