@@ -121,6 +121,7 @@ run_benchmark.sh          — one-shot shell runner (non-Docker path)
 Dockerfile                — reproducible environment (Python + JDK + Maven)
 requirements.txt          — Python dependencies
 uvlhub_bulk_2026_03_13.zip — 1,611 UVL feature models from UVLHub
+models/                   — the same 1,611 UVL files, unpacked, with their sources and licences
 results/                  — pre-computed benchmark CSVs
 plots/                    — pre-generated paper figures (PDF + PNG)
 fama_cli/                 — Maven project: thin Java CLI wrapper for FaMA
@@ -130,7 +131,9 @@ fama_cli/                 — Maven project: thin Java CLI wrapper for FaMA
 
 ## Dataset
 
-`uvlhub_bulk_2026_03_13.zip` is a bulk export from [UVLHub](https://www.uvlhub.io/) containing 1,611 UVL feature models (53 dataset groups). Models range from small toy examples to large industrial models (Linux kernel, BusyBox, automotive).
+`uvlhub_bulk_2026_03_13.zip` is a bulk export from [UVLHub](https://www.uvlhub.io/) (13 March 2026) containing 1,611 UVL feature models from 40 UVLHub datasets. Models range from small toy examples to large industrial models (Linux kernel, BusyBox, automotive).
+
+The models are redistributed here, because UVLHub keeps changing and the snapshot cannot be downloaded from it again: in the archive, and unpacked in `models/` (`models/dataset_N/uvl/<file>.uvl`, byte-identical to the archive and to the SHA-256 in `prepared/manifest.csv`). They belong to the authors of their UVLHub datasets, all published under CC BY 4.0; [`models/README.md`](models/README.md) lists each dataset with its authors and DOI. The scripts open the paths in `prepared/manifest.csv` (`.models/...`), which `python -m campaign.prepare` extracts from the archive; `ln -s models .models` uses the unpacked copy instead.
 
 Of the 1,611 models, **1,099 pass the lossless UVL→FAMA XML conversion** and are included in FaMA comparisons. The remaining 512 use constraint forms that FaMA XML cannot represent and are automatically skipped (recorded as `__skipped_lossy__` in the CSV).
 

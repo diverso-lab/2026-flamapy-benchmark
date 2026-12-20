@@ -1,0 +1,24 @@
+features
+	Dashboard
+		mandatory
+			"Base system"
+			Page
+				mandatory
+					Visualization
+						mandatory
+							"Base Structure"
+							Mark
+								mandatory
+									Channel
+										or
+											Size
+											Color
+											Position
+											Opacity
+											Shape
+									"Type"
+										alternative
+											Area 
+											Line
+											Bar
+											Circle

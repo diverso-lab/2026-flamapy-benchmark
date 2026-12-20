@@ -11,6 +11,7 @@ the paper's Open science section and the response letter.
 |---|---|---|
 | `README.md` | this file, renamed | what is inside and how to rerun |
 | `manifest.csv` | `prepared/manifest.csv` | 1,611 UVLHub files, the 1,538 analysable models, exclusion reasons |
+| `models/` | `models/` (git) | the 1,611 UVL files of the UVLHub bulk download of 13 March 2026 (1,538 analysable), byte-identical to `manifest.csv`; `models/README.md` gives the source, authors, DOI and licence (CC BY 4.0) of each of the 40 UVLHub datasets |
 | `ids_cnf_auto_subset.json` | `prepared/ids_cnf_auto_subset.json` | the 130 models rerun for the `auto` CNF default |
 | `configs/*.json` | `campaign/configs/` and `results/*/config.json` | every campaign configuration, with the flamapy commits |
 | `results/rq2_main/`, `results/rq2_sat_v2/`, `results/rq2_bdd_opt_nofast_v2/`, `results/rq2_sat_solvers_v2/`, `results/rq2_sat_solvers_v3/` | lab machine | per-tool `*.csv`, `*.done`, `*.values.jsonl`, `runs.jsonl` (not in git) |
@@ -25,9 +26,13 @@ the paper's Open science section and the response letter.
 ## Metadata
 
 - Title: flamapy: correctness and performance studies on 1,538 UVLHub models (SoSyM revision, flamapy 2.9.0)
+- Version 2 of the 2.9.0 package (new version of https://doi.org/10.5281/zenodo.24636539): adds the 1,538
+  benchmark models (UVLHub snapshot of 13 March 2026) in `models/`, with the 73 excluded and duplicate files,
+  because UVLHub has changed since the snapshot
 - Related identifiers: the paper (isSupplementTo), https://github.com/diverso-lab/2026-flamapy-benchmark branch `sosym-revision` (isDerivedFrom), UVLHub bulk download of 2026-03-13 (isDerivedFrom), flamapy 2.9.0 on PyPI (requires)
 - Keywords: automated analysis of feature models, UVL, benchmark, SAT, BDD, SMT, replication package
-- Licence: data CC-BY-4.0; scripts LGPL-3.0 (as the flamapy repositories)
+- Licence: data CC-BY-4.0; scripts LGPL-3.0 (as the flamapy repositories). The UVL models in `models/` stay
+  under the CC BY 4.0 licence of their UVLHub datasets and belong to their authors (`models/README.md`)
 
 ## How to regenerate what the paper shows
 

@@ -1,0 +1,74 @@
+namespace "Smart Governance Platform"
+
+features
+	"Smart Governance Platform" {extended__ true, featureDescription__ 'Reduced SGPL'}
+		mandatory
+			"E-Collaboration Common Services"
+				mandatory
+					Collaboration
+					"Decision-Making"
+				optional
+					"Technical Capabilities" {abstract true}
+						optional
+							"DA Support"
+							"IR Capability"
+							"KM Support"
+					Guarantees {abstract true}
+						optional
+							Transparency
+			"Smart Governance Services"
+				mandatory
+					"E-Collaboration Model"
+						mandatory
+							"Collaborative Process"
+								mandatory
+									"Process Specific" {abstract true}
+										mandatory
+											"Creation Mode"
+												or
+													Organization
+													Collaborator
+													Event
+											Access
+												alternative
+													Open
+													Restricted
+													Census
+										optional
+											Delegation
+											Anonymous
+								optional
+									"Decision Stage"
+									Notification
+									"Process Type" {abstract true}
+										alternative
+											Proposal {abstract true}
+												alternative
+													"Policy Proposal"
+													"Normative Proposal"
+													"Otherl Proposal"
+											Deliberation
+											"Instrument Making" {abstract true}
+												alternative
+													"Policy Making"
+													"Normative Making"
+													Budgeting
+											Consultation {abstract true}
+												alternative
+													Survey
+													"Citizen Forum"
+													"Participatory Consultation"
+									Debate
+									Meeting
+		optional
+			"Multi-Tenant"
+			"Graphical User Interface"
+				or
+					"Web Platform"
+					"Mobile App"
+
+constraints
+	Proposal | Consultation | Budgeting => "Decision Stage"
+	Deliberation | "Instrument Making" | Consultation => Event | Organization
+	Deliberation | "Participatory Consultation" => Debate
+	Transparency => Notification

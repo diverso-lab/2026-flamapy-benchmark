@@ -1,0 +1,18 @@
+namespace "GitHub Project"
+features
+	"GitHub Project" {abstract true}
+		optional
+			"Actions"
+				or
+    					"Continuous Integration"
+    					Integer "Number of Workflows"
+			Integer "Community Standards"
+			Integer "Dependencies"
+			Integer "Dependents"
+		mandatory
+			Integer "Number of Labels"
+			Integer "Number of Forks"
+			Integer "Number of Watchers"
+			Integer "Number of Stars"
+			Integer "Number of Contributors"
+			String "Programming Language"

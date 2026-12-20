@@ -1,0 +1,31 @@
+features
+	MedievalCastle {root}
+		mandatory
+			Castle {abstract}
+				alternative
+					BasicCastle 
+					MediumCastle 
+					CompleteCastle 
+		optional
+			Assault 
+				or
+					CombatCar 
+					Archers 
+		mandatory
+			Style {abstract}
+				alternative
+					RealisticCastle 
+						optional
+							Knights 
+						optional
+							Prison 
+						optional
+							Drawbridge 
+					FantasyCastle 
+						optional
+							Dragon 
+						optional
+							Wizard 
+constraints
+	RealisticCastle => ! Dragon
+	Assault => ! BasicCastle

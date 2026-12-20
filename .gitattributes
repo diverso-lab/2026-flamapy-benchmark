@@ -3,3 +3,6 @@ CLAUDE.md         export-ignore
 UPDATE_PAPER.md   export-ignore
 chico_benchmark.zip export-ignore
 .claude/          export-ignore
+
+# The benchmark models must stay byte-identical to the SHA-256 in prepared/manifest.csv
+models/** -text
