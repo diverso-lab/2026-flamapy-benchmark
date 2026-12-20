@@ -109,7 +109,7 @@ def plot_scalability_loglog(df: pd.DataFrame, out: Path) -> None:
     success = success[success['num_features'] > 0]
     gp.plt.rcParams.update({'font.family': 'serif', 'font.size': 8})
     # Two rows of three panels; the legend takes the sixth cell.
-    fig, axes = gp.plt.subplots(2, 3, figsize=(6.2, 4.3), sharex=True)
+    fig, axes = gp.plt.subplots(2, 3, figsize=(6.2, 4.6), sharex=True)
     flat = axes.flatten()
     edges = np.logspace(np.log10(3), np.log10(20000), 14)
     for i, op in enumerate(SCALABILITY_OPS):
@@ -137,10 +137,11 @@ def plot_scalability_loglog(df: pd.DataFrame, out: Path) -> None:
         ax.grid(True, which='major', color='0.85', linewidth=0.5)
         ax.tick_params(labelsize=7)
         if i % 3 == 0:
-            ax.set_ylabel('First-call time (s)')
-        if i >= 2:
-            ax.set_xlabel('Number of features')
-            ax.xaxis.set_tick_params(labelbottom=True)
+            ax.set_ylabel('First-call time (s)', fontsize=8)
+        # Every panel names its x axis: the top row is not read against the bottom one.
+        ax.set_xlabel('Number of features', fontsize=8)
+        ax.set_xticks([1e1, 1e2, 1e3, 1e4])
+        ax.xaxis.set_tick_params(labelbottom=True)
     flat[5].axis('off')
     handles, labels = flat[0].get_legend_handles_labels()
     for ax in flat[1:5]:  # a tool missing from the first panel still gets a legend entry
@@ -155,52 +156,93 @@ def plot_scalability_loglog(df: pd.DataFrame, out: Path) -> None:
 
 
 def plot_operation_ranking_paired(df: pd.DataFrame, out: Path) -> None:
-    """Medians over the models on which every ranked tool finished, with n per operation."""
+    """Distribution of the first-call time over the models on which every ranked tool finished.
+
+    One horizontal box per tool inside each operation, on a logarithmic time axis: the box is
+    the interquartile range, the line the median (its value is written at the right), the
+    whiskers reach the last model within 1.5 IQR of the box, computed on log10(time), and the
+    dots are the models beyond. Rows are named, so the figure does not depend on colour."""
     ranked = ['pysat', 'bdd', 'z3', 'featureide']
-    success = df[(df['status'] == 'success') & df['operation'].isin(gp.SHARED_OPS)
+    style = {solver: (label, st) for solver, _variant, label, st in SCALABILITY_TOOLS
+             if solver in ranked}
+    success = df[(df['status'] == 'success') & df['operation'].isin(SCALABILITY_OPS)
                  & df['solver'].isin(ranked)]
-    rows, counts = [], {}
+    times, counts = {}, {}
     for op, sub in success.groupby('operation'):
         done = sub.groupby('model_name')['solver'].nunique()
         common = set(done[done == len(ranked)].index)
         counts[op] = len(common)
         paired = sub[sub['model_name'].isin(common)]
         for solver, s_sub in paired.groupby('solver'):
-            rows.append({'operation': op, 'solver': solver,
-                         'median_time': s_sub['time_seconds'].median()})
-    summary = pd.DataFrame(rows)
-    ops = sorted(counts)
-    # Sized for the paper's text width (about 5 in) so the bar labels stay readable.
-    fig, ax = gp.plt.subplots(figsize=(6.4, 3.6))
-    x = np.arange(len(ops)); width = 0.2
-    offsets = np.linspace(-(len(ranked) - 1) / 2, (len(ranked) - 1) / 2, len(ranked)) * width
-    floor = 1e-6
-    for solver, offset in zip(ranked, offsets):
-        vals = []
-        for op in ops:
-            row = summary[(summary['operation'] == op) & (summary['solver'] == solver)]
-            vals.append(float(row['median_time'].values[0]) if len(row) else np.nan)
-        bars = ax.bar(x + offset, vals, width=width * 0.9, bottom=floor, label=gp.SOLVER_LABELS[solver],
-                      color=gp.SOLVER_PALETTE[solver], edgecolor='white', linewidth=0.4)
-        for bar, v in zip(bars, vals):
-            if not np.isnan(v):
-                label = (f'{v*1000:.0f} ms' if v >= 1e-2 else f'{v*1000:.2g} ms' if v >= 1e-3 else f'{v*1e6:.0f} µs')
-                ax.text(bar.get_x() + bar.get_width() / 2, v * 1.15, label, ha='center', va='bottom',
-                        fontsize=7, rotation=90)
-    ax.set_yscale('log')
-    ax.set_ylim(floor, 10)
-    ax.set_xticks(x)
-    def two_lines(op: str) -> str:  # CamelCase split before its last word: 'Core\nFeatures'
-        words = re.findall(r'[A-Z][a-z]*', op)
-        return op if len(words) < 2 else ''.join(words[:-1]) + '\n' + words[-1]
-    ax.set_xticklabels([f'{two_lines(op)}\n(n={counts[op]})' for op in ops], rotation=0, fontsize=8)
-    ax.tick_params(axis='y', labelsize=8)
-    ax.set_ylabel('Median first-call time (s)', fontsize=9)
-    ax.legend(loc='lower center', bbox_to_anchor=(0.5, 1.0), ncol=4, fontsize=8, frameon=False)
+            times[(op, solver)] = s_sub['time_seconds'].to_numpy(dtype=float)
+    ops = [op for op in SCALABILITY_OPS if op in counts]
+
+    def fmt(v: float) -> str:
+        return (f'{v:.1f} s' if v >= 1 else f'{v*1000:.0f} ms' if v >= 1e-2
+                else f'{v*1000:.2g} ms' if v >= 1e-3 else f'{v*1e6:.0f} µs')
+
+    def box_stats(values: np.ndarray) -> dict:
+        logs = np.log10(np.clip(values, 1e-7, None))
+        q1, med, q3 = np.percentile(logs, [25, 50, 75])
+        iqr = q3 - q1
+        inside = logs[(logs >= q1 - 1.5 * iqr) & (logs <= q3 + 1.5 * iqr)]
+        fliers = logs[(logs < q1 - 1.5 * iqr) | (logs > q3 + 1.5 * iqr)]
+        return {'q1': 10 ** q1, 'med': 10 ** med, 'q3': 10 ** q3, 'whislo': 10 ** inside.min(),
+                'whishi': 10 ** inside.max(), 'fliers': 10 ** fliers}
+
+    gp.plt.rcParams.update({'font.family': 'serif', 'font.size': 8})
+    fig, ax = gp.plt.subplots(figsize=(6.2, 5.0))
+    step, gap = 1.0, 1.5
+    y, yticks, ylabels, medians = 0.0, [], [], {}
+    for op in ops:
+        ax.text(0.0, y - 0.95, f'{op} (n = {counts[op]:,})'.replace(',', ' '), transform=ax.get_yaxis_transform(),
+                ha='left', va='center', fontsize=8, fontweight='bold')
+        for solver in ranked:
+            values = times.get((op, solver))
+            label, st = style[solver]
+            if values is not None and len(values):
+                b = box_stats(values)
+                medians[(op, solver)] = b['med']
+                ax.bxp([b], positions=[y], vert=False, widths=0.62, patch_artist=True, manage_ticks=False,
+                       boxprops=dict(facecolor=st['color'], alpha=0.30, edgecolor=st['color'], linewidth=0.9),
+                       medianprops=dict(color='black', linewidth=1.3),
+                       whiskerprops=dict(color=st['color'], linewidth=0.9),
+                       capprops=dict(color=st['color'], linewidth=0.9),
+                       flierprops=dict(marker='o', markersize=1.6, markerfacecolor=st['color'],
+                                       markeredgecolor='none', alpha=0.35))
+                ax.text(1.01, y, fmt(b['med']), transform=ax.get_yaxis_transform(), ha='left',
+                        va='center', fontsize=7, color='black')
+            yticks.append(y); ylabels.append(label)
+            y += step
+        y += gap
+    ax.text(1.01, -1.0, 'median', transform=ax.get_yaxis_transform(), ha='left', va='center',
+            fontsize=7, fontstyle='italic')
+    ax.set_xscale('log')
+    lo = min(v.min() for v in times.values()); hi = max(v.max() for v in times.values())
+    ax.set_xlim(10 ** np.floor(np.log10(lo)), 10 ** np.ceil(np.log10(hi)))
+    decades = {1e-6: '1 µs', 1e-5: '10 µs', 1e-4: '100 µs', 1e-3: '1 ms', 1e-2: '10 ms',
+               1e-1: '100 ms', 1e0: '1 s', 1e1: '10 s', 1e2: '100 s', 1e3: '1 000 s'}
+    shown = [d for d in decades if ax.get_xlim()[0] <= d <= ax.get_xlim()[1]]
+    ax.set_xticks(shown); ax.set_xticklabels([decades[d] for d in shown])
+    ax.xaxis.set_minor_locator(gp.plt.NullLocator())
+    ax.set_ylim(y - gap - step / 2 + 0.15, -1.5)
+    ax.set_yticks(yticks); ax.set_yticklabels(ylabels, fontsize=7.5)
+    ax.tick_params(axis='y', length=0)
+    ax.tick_params(axis='x', labelsize=7.5)
+    ax.grid(True, axis='x', which='major', color='0.9', linewidth=0.5, zorder=0)
+    ax.grid(False, axis='y')
+    ax.set_axisbelow(True)
+    for side in ('top', 'right', 'left'):
+        ax.spines[side].set_visible(False)
+    ax.spines['bottom'].set_color('0.6'); ax.spines['bottom'].set_linewidth(0.6)
+    ax.set_xlabel('First-call time (logarithmic scale)', fontsize=8)
     fig.tight_layout()
-    fig.savefig(out / 'fig8_operation_ranking.pdf'); fig.savefig(out / 'fig8_operation_ranking.png')
+    fig.subplots_adjust(right=0.90)
+    fig.savefig(out / 'fig8_operation_ranking.pdf')
+    fig.savefig(out / 'fig8_operation_ranking.png', dpi=200)
     gp.plt.close(fig)
-    print('  [8] fig8_operation_ranking saved (paired, n per operation:', counts, ')')
+    print('  [8] fig8_operation_ranking saved (paired box plots, n per operation:', counts, ')')
+    print('      medians:', {k: fmt(v) for k, v in sorted(medians.items())})
 
 
 def main() -> None:
